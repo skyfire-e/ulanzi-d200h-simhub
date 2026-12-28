@@ -66,12 +66,12 @@ if __name__=="__main__":
         if job=="meta":
             build("Api.dll","exe",["setup/SetupSdk.cs","tools/Api.cs"],core=True)
         elif job=="test":
-            build("PortableTests.dll","exe",["core/*.cs","setup/SetupSdk.cs","tests/*.cs"],core=True,resources=art)
+            build("PortableTests.dll","exe",["core/*.cs","setup/SetupSdk.cs","setup/SetupDraft.cs","tests/*.cs"],core=True,resources=art)
         elif job=="check":
             build("InspectRelease.dll","exe",["tools/InspectRelease.cs"],core=True)
         elif job=="windows":
             build("WindowsSmoke.exe","exe",["core/*.cs","views/*.cs","runtime/WindowsActions.cs",
-                "plugin/Editor.cs","plugin/KeyEditor.cs","setup/SetupWindow.cs","setup/SetupInstall.cs","setup/SetupSdk.cs",
+                "plugin/Editor.cs","plugin/KeyEditor.cs","setup/SetupWindow.cs","setup/SetupDraft.cs","setup/SetupInstall.cs","setup/SetupSdk.cs",
                 "tools/WindowsSmoke.cs"],wpf,resources=art,opts=["/platform:x64","/win32manifest:assets/manifest.xml"])
         elif job=="plugin":
             build("Vovania.D200H.dll","library",["core/*.cs","runtime/*.cs","views/*.cs","plugin/*.cs"],wpf,

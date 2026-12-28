@@ -10,7 +10,7 @@ internal static class Tests
     internal static void Main(string[] args)
     {
         var p=Layout.Preset();
-        if(args.Length==1&&args[0]=="--edition"){EditionTests.Test(p);return;}
+        if(args.Length==1&&args[0]=="--edition"){EditionTests.Test(p);Editing125.Test(p);return;}
         if(args.Length==1&&args[0]=="--regression123"){KeyboardTests.Test();Regression123.Test(p);return;}
         if(args.Length==1&&args[0]=="--reliability"){Reliability.Test(p);Regression122.Test(p);KeyboardTests.Test();Regression123.Test(p);return;}
         Console.WriteLine("Preset: "+p.Pages.Count+" pages; "+p.Icons+" icons; "+p.Hotkeys+" chords.");
@@ -50,6 +50,7 @@ internal static class Tests
         Check(p.Pages[2].Keys[10].Steps.Single().Value==p.Home,"red");
         Check(p.Pages[2].Keys.Skip(11).All(x=>x.Empty),"blanks");
         EditionTests.Test(p);
+        Editing125.Test(p);
         PacketTests.Test(p);
         KeyboardTests.Test();
         StorageTests.Test(p,args);

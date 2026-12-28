@@ -30,7 +30,8 @@ namespace Vovania.Deck
                     "The panel uses up to "+KeyDef.CaptionLimit+" characters. The full label stays in the layout. Panel text · "+k.PanelCaption;
                 limit.Visibility=limit.Text==""?Visibility.Collapsed:Visibility.Visible;
             }
-            var label=Entry(k.Label,x=>{k.Label=x;ShowLabel();Change();},128);
+            Action refreshBadges=null;
+            var label=Entry(k.Label,x=>{k.Label=x;ShowLabel();refreshBadges?.Invoke();Change();},128);
             var art=Btn("",ChooseIcon,false,"Choose image");
             art.Width=art.Height=72;art.Margin=M(0,0,13,0);art.Padding=new Thickness(3);
             art.Content=string.IsNullOrEmpty(k.Icon)?(UIElement)Text("＋",24,Muted):Icon(k.Icon,64);
@@ -67,16 +68,24 @@ namespace Vovania.Deck
                     var number=Text((pos+1).ToString("00"),12,active?Accent:Dim,true);number.Width=27;
                     DockPanel.SetDock(number,Dock.Left);line.Children.Add(number);
                     FrameworkElement badge=null;
-                    if(!string.IsNullOrEmpty(item.Badge)){
-                        badge=Icon(item.Badge,19);badge.Margin=M(0,0,8,0);
-                        DockPanel.SetDock(badge,Dock.Left);line.Children.Add(badge);
+                    string shownBadge=null;
+                    void RefreshBadge(){
+                        string next=AppPathEdit.DisplayBadge(k,pos);
+                        if(next==shownBadge)return;
+                        if(badge!=null){line.Children.Remove(badge);badge=null;}
+                        shownBadge=next;
+                        if(string.IsNullOrEmpty(next))return;
+                        badge=Icon(next,19);badge.Margin=M(0,0,8,0);
+                        DockPanel.SetDock(badge,Dock.Left);line.Children.Insert(1,badge);
                     }
+                    RefreshBadge();
+                    refreshBadges+=RefreshBadge;
                     var text=Text(Files.Clip(item.Title(doc),92),13,active?Title:Muted,active);
                     text.TextTrimming=TextTrimming.CharacterEllipsis;text.TextWrapping=TextWrapping.NoWrap;
                     if(active)refreshRow=()=>{
                         text.Text=Files.Clip(item.Title(doc),92);
                         row.ToolTip=Files.Clip(item.Title(doc),300);
-                        if(badge!=null&&string.IsNullOrEmpty(item.Badge))badge.Visibility=Visibility.Collapsed;
+                        RefreshBadge();
                         ShowLabel();
                     };
                     line.Children.Add(text);row.Content=line;
@@ -171,15 +180,17 @@ namespace Vovania.Deck
                 catch(Exception e){error.Text=e.Message;}
                 error.Visibility=error.Text==""?Visibility.Collapsed:Visibility.Visible;
             };
+            var pathEdit=op.Kind=="app"?new AppPathEdit(op):null;
             Action update=()=>{
-                if(op.Kind=="app"){
-                    op.Badge=null;AppNote();
-                }
+                if(pathEdit!=null)AppNote();
                 refreshRow();Change();check();
                 // Do not repeatedly scan all launch paths while typing.
                 warnings.Children.Clear();
             };
-            var input=Entry(op.Value,v=>{op.Value=v;update();},op.Kind=="keys"?256:32760);
+            var input=Entry(op.Value,v=>{
+                if(pathEdit==null)op.Value=v;else pathEdit.Set(v);
+                update();
+            },op.Kind=="keys"?256:32760);
             input.LostKeyboardFocus+=(s,e)=>{check();Report();};
             switch(op.Kind){
                 case "keys":
@@ -201,7 +212,7 @@ namespace Vovania.Deck
                 case "app":
                     inspect.Children.Add(Pair(input,Btn("Browse",()=>{
                         var file=Pick(this,"App or shortcut",AppFilter,true);if(file==null)return;
-                        op.Value=file;op.Badge=null;KeyChanged();
+                        pathEdit.Set(file);KeyChanged();
                     }),0,6));
                     inspect.Children.Add(Section("EXE arguments (optional)"));
                     var args=Entry(op.Args,v=>{op.Args=v;update();});

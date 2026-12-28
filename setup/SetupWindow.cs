@@ -32,7 +32,8 @@ namespace Vovania.Deck
         readonly StackPanel repairs=new StackPanel();
         readonly List<KeyValuePair<string,string>> sources=new List<KeyValuePair<string,string>>();
         readonly InspectOnly check=new InspectOnly();
-        Layout data;
+        readonly SetupDraft draft=new SetupDraft();
+        Layout data=>draft.Data;
         Sheet page;
         string host="",origin="",profileSource,targetRevision,sourceRevision;
         SdkCheck compatibility=SdkCheck.Unknown;
@@ -41,7 +42,7 @@ namespace Vovania.Deck
         List<Problem> issues=new List<Problem>();
         internal SetupWindow(string initial){
             this.initial=initial;
-            Title="D200H for SimHub Setup 1.2.4 · "+Files.Edition;
+            Title="D200H for SimHub Setup 1.2.5 · "+Files.Edition;
             FontFamily=Face;FontSize=14;Background=Ui.Base;Foreground=Ui.Title;
             WindowStartupLocation=WindowStartupLocation.CenterScreen;UseLayoutRounding=true;
             Width=Math.Min(1100,SystemParameters.WorkArea.Width-36);Height=Math.Min(874,SystemParameters.WorkArea.Height-42);
@@ -83,7 +84,9 @@ namespace Vovania.Deck
             };
             root.Children.Add(scroll);Content=root;
             Loaded+=(s,e)=>Run(this,Initialize);
-            Closing+=(s,e)=>{if(busy)e.Cancel=true;};
+            Closing+=(s,e)=>{
+                if(busy||(!finished&&draft.HasChanges&&!Ask(this,"Close Setup and discard your unsaved app locations?")))e.Cancel=true;
+            };
         }
         void Initialize(){
             Host(Deployment.Find());
@@ -126,8 +129,9 @@ namespace Vovania.Deck
             var next=paths.ReadForSetup(path,out string managed,out string target,out string revision)
                 ??(path==null?Layout.Preset():new Studio(Artwork.Prepare).Import(path));
             Artwork.Validate(next);
+            if(!draft.Replace(next,()=>Ask(this,"Replace this layout and discard your unsaved app locations?")))return;
             profileSource=managed;targetRevision=target;sourceRevision=revision;
-            data=next;origin=label;
+            origin=label;
             page=data.Find(data.Home);selected=Math.Max(0,Array.FindIndex(page.Keys,k=>k.Label=="Fire Up"));
             source.Text=(page.Profile==""?"D200H":page.Profile)+"  ·  "+label;
             source.ToolTip=path??"Choose your app locations before using the launch buttons.";
@@ -192,13 +196,14 @@ namespace Vovania.Deck
             if(path.EndsWith(".lnk",StringComparison.OrdinalIgnoreCase)&&!String.IsNullOrEmpty(step.Args)){
                 Alert(this,"This action uses arguments. Choose the EXE file.");return;
             }
-            step.Value=path;step.Badge=null;page=p;selected=i;Display();Check();
+            draft.Locate(step,path);page=p;selected=i;Display();Check();
         }
         void Check(){
             install.IsEnabled=host!=""&&!compatibility.Blocked&&data!=null&&!busy;
             issues=Commands.Problems(data,check);problems.Children.Clear();repairs.Children.Clear();
             message.Foreground=issues.Count==0?Accent:Warm;
-            message.Text=issues.Count==0?"Paths and actions passed validation.":"Assignments to review · "+issues.Count;
+            message.Text=(issues.Count==0?"Paths and actions passed validation.":"Assignments to review · "+issues.Count)+
+                (draft.HasChanges?"  ·  Unsaved app locations":"");
             foreach(var item in issues.Take(25)){
                 var op=item.Step>=0?item.Page.Keys[item.Slot].Steps[item.Step]:null;
                 var b=Btn("",()=>{

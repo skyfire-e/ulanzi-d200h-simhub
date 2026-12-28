@@ -1,6 +1,6 @@
-# D200H for SimHub · 1.2.4 Public
+# D200H for SimHub · 1.2.5 Public
 
-[Download the Windows installer](https://github.com/skyfire-e/ulanzi-d200h-simhub/releases/download/v1.2.4/D200H-SimHub-Setup-1.2.4-Public.exe) · [Release files and checksums](https://github.com/skyfire-e/ulanzi-d200h-simhub/releases/tag/v1.2.4) · [Racing setup and diagnostics](docs/RACING.md)
+[Download the Windows installer](https://github.com/skyfire-e/ulanzi-d200h-simhub/releases/download/v1.2.5/D200H-SimHub-Setup-1.2.5-Public.exe) · [Release files and checksums](https://github.com/skyfire-e/ulanzi-d200h-simhub/releases/tag/v1.2.5) · [Racing setup and diagnostics](docs/RACING.md)
 
 A SimHub plugin for Ulanzi D200H on Windows 11 x64. SimHub manages the panel directly while it runs, including when minimized. Setup closes after installation. The plugin loads your layout from `Documents\SimHub\D200H.json` and sends its home page to the panel on start.
 
@@ -23,7 +23,11 @@ Existing installations retain their saved layout when **Current plugin layout** 
 
 Run Setup with **Current plugin layout** selected. An update without layout edits leaves both the current JSON and its previous copy intact. Setup will not clear local paths that you have already saved.
 
-Version 1.2.4 identifies the edition in Setup, the editor and Diagnostics. When installing or importing a layout, the review also lists keyboard-only buttons, their targets and key durations. Check these assignments before approving an unfamiliar profile.
+Version 1.2.5 keeps a Fire Up step icon when you locate the same EXE in a new folder or change its launch arguments. A different program clears the old step icon. If an earlier version lost an icon, the editor can display it from the built-in Fire Up layout without rewriting your saved file. This requires the original button label and image, step count, step position and EXE name. A saved icon always takes priority.
+
+Setup asks before you switch layouts or close with unsaved app locations. Choose **No** to keep editing. An unreadable layout leaves the current selection intact.
+
+The installer, editor and Diagnostics identify the edition. When installing or importing a layout, the review also lists keyboard-only buttons, their targets and key durations. Check these assignments before approving an unfamiliar profile.
 
 The plugin checks physical keys immediately before sending a shortcut. Ordinary racing shortcuts keep the original timing. When a job is interrupted after Windows accepts input, check the actual state in your game before pressing again. The panel never repeats a shortcut automatically. **Check layout** clears the notice. Session counters remain available in **Diagnostics**.
 
@@ -35,7 +39,7 @@ If a custom macro opens an app or URL and then types keys, set **Send shortcuts 
 
 On a fresh Windows 11 x64 installation, install [SimHub](https://www.simhubdash.com/download-2/) first. The D200H installer contains the plugin and the Vovania layout. Ulanzi Studio and an old layout file are optional. If you have customized Vovania, use **Profile → Export JSON…** before reinstalling Windows and import that file in Setup to bring your own changes back.
 
-1. Copy `D200H-SimHub-Setup-1.2.4-Public.exe` to the PC. This file includes the plugin and the Vovania layout with its icons and actions. Export a fresh layout from Ulanzi Studio if you have changed it there. On a PC without SimHub, **Get SimHub from simhubdash.com** opens the official download page. Install SimHub, close it, then use **Find SimHub**.
+1. Copy `D200H-SimHub-Setup-1.2.5-Public.exe` to the PC. This file includes the plugin and the Vovania layout with its icons and actions. Export a fresh layout from Ulanzi Studio if you have changed it there. On a PC without SimHub, **Get SimHub from simhubdash.com** opens the official download page. Install SimHub, close it, then use **Find SimHub**.
 2. Exit SimHub, Ulanzi Studio and D200H Desk from the system tray. If OpenDeck controls the D200H, release the panel there.
 3. Double-click the installer under your Windows account. The executable is unsigned, so Windows may show a prompt. The source archive includes `CHECKSUMS.txt` to verify its SHA-256.
 4. Review the selected layout. For an update, Setup selects the saved plugin layout first and checks its backup if it cannot read the current file. On a clean system, Setup selects **Built-in Vovania**. To use a Studio profile, select it under **Choose layout**. Setup searches the Ulanzi folders in local and roaming AppData. Several junctions to the same folder produce one entry when Windows can identify the folder. Distinct profiles with the same name stay separate.

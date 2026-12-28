@@ -32,7 +32,7 @@ py -3 tools\test_edition.py
 py -3 tools\preview.py
 ```
 
-Use `dotnet build\PortableTests.dll --edition` to check launch preflight, optional steps, local configuration and keyboard review. Use `dotnet build\PortableTests.dll --reliability` for the focused input, release and revision checks. Use `dotnet build\PortableTests.dll --studio <path-to-Windows-export>` for the full suite with an extra Studio profile without comparing local application paths.
+Use `dotnet build\PortableTests.dll --edition` to check launch preflight, optional steps, local configuration, keyboard review, Fire Up step icons and cancellation of a source change in Setup. Use `dotnet build\PortableTests.dll --reliability` for the focused input, release and revision checks. Use `dotnet build\PortableTests.dll --studio <path-to-Windows-export>` for the full suite with an extra Studio profile without comparing local application paths.
 
 `PortableTests` uses a model of the USB panel. It verifies ZIP reconstruction, icons, button edges, page navigation, named inputs, Fire Up, disconnects, transfers without an ACK, cancellation, damaged files and rollback. Racing cases cover an active keyboard during slow SimHub calls, stale commands, partial SendInput results, foreground changes, held controls, all ten AZOM action names and failure without retries. The tests use fakes for keyboard, apps, SimHub and AZOM. They use temporary files in the build and OS temp directories. Storage tests cover 1.2.x updates, concurrent backup edits, rollback conflicts, missing Studio pages and reserved export names.
 
@@ -62,6 +62,7 @@ dotnet build\Api.dll "$env:SIMHUB_DIR\SimHub.Plugins.dll"
 | `core/FileSet.cs` | File replacement, rollback, recovery copies and final layout verification |
 | `core/Studio.cs` | ZIP, Studio folders and JSON import |
 | `core/Commands.cs` | Path validation, shortcut parsing and macro execution |
+| `core/AppPathEdit.cs`, `setup/SetupDraft.cs` | Step icon identity and unsaved application locations |
 | `core/Protocol.cs` | ZIP_STORE, CRC32 and 1025-byte HID reports with a report ID |
 | `core/Engine.cs` | USB lifecycle, page switching, readiness, test mode and reconnection |
 | `core/PanelReader.cs` | Independent HID input, read gap detection and arming after an empty read |
