@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-__SCRIPT_HASH__'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>D200H for SimHub · Public edition</title>
+<link rel="icon" href="data:image/png;base64,__LOGO__">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--lime:#d8fd79;--secondary:#a5adb7;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#101215;color:#f2f4f4}
+body,figure,h1,h2,p{margin:0}
+body{min-height:100svh;display:grid;align-content:center;justify-items:center;padding:clamp(20px,4.2vw,68px)}
+main{width:min(100%,1170px)}
+header,.title,.pages,.brand,.slot,.state,.line,.keycaps,footer{display:flex;align-items:center}
+header{justify-content:space-between;border-bottom:1px solid #2d3136;padding-bottom:19px;gap:14px}
+.brand{font-size:17px;font-weight:650;letter-spacing:-.4px;gap:5px}
+.brand img{width:34px;height:34px}
+header>span{font-size:13px;color:var(--secondary)}
+.title{justify-content:space-between;gap:20px;flex-wrap:wrap;margin:clamp(18px,3vw,40px) 0 23px}
+h1{font-size:clamp(32px,3.8vw,52px);font-weight:620;letter-spacing:-1.9px;line-height:1.04}
+button{color:inherit;font:inherit;cursor:pointer;background:none;border:0}
+button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.pages{background:#1b1e22;padding:5px;border-radius:13px;border:1px solid #303439}
+.pages button{font-size:14px;color:#b1bac1;border-radius:9px;font-weight:540;padding:8px 17px}
+.pages button:hover{color:white;background:#2c3035}
+.pages button[aria-current=page]{color:#1e2808;background:var(--lime);font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,2.25fr) minmax(270px,1fr);gap:clamp(23px,3vw,46px);align-items:stretch}
+#panel{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(11px,1.3vw,18px);background:linear-gradient(153deg,#41464b 0%,#2e3237 45%,#202328 100%);padding:clamp(20px,2.6vw,35px);border:1px solid #52575e;border-radius:clamp(21px,2.6vw,37px);box-shadow:inset 0 2px 2px #ffffff18,inset 0 -3px 4px #151719,0 7px 0 #070708,0 18px 26px #05060755;align-self:start;container-type:inline-size}
+.key,.monitor{display:grid;place-items:center;position:relative;min-width:0;background:#080a0c;border-radius:16%;border:1px solid #090a0b;box-shadow:0 0 0 2px #101214,0 4px 0 2px #060708,0 5px 1px 2px #ffffff19;overflow:hidden;padding:0}
+.key{aspect-ratio:1;transition:filter .12s,transform .12s}
+.key img{width:100%;height:100%;display:block}
+.key:hover,.monitor:hover{filter:brightness(1.13);transform:translateY(-2px)}
+.key:active,.monitor:active{transform:translateY(3px)}
+.key[aria-pressed=true]{outline:3px solid var(--lime);outline-offset:3px}
+.key span{position:absolute;bottom:0;inset-inline:0;color:white;background:linear-gradient(transparent,#030507cf);text-shadow:0 1px 3px black;font-size:2cqw;line-height:1.2;font-weight:600;text-align:center;padding:10% 1% 6%}
+.monitor{grid-column:span 2;display:flex;justify-content:center;gap:10%;color:#e6edf2;border-radius:8% / 16%;font-size:6.1cqw;font-variant-numeric:tabular-nums;letter-spacing:-.05em;font-weight:550}
+.monitor span{font-size:2.1cqw;text-align:center;letter-spacing:.02em;line-height:1.45;color:#8f9ca8}
+.monitor b{display:block;color:white}
+aside{background:#1a1d21;border:1px solid #33373b;border-radius:23px;padding:clamp(20px,2.25vw,30px);display:flex;flex-direction:column;min-width:0}
+.state{justify-content:space-between;color:var(--secondary);gap:10px;font-size:14px}
+#position{color:var(--lime);font-weight:550}
+.slot{margin:25px 0;gap:15px}
+#thumb{width:70px;height:70px;border-radius:14px;display:grid;place-items:center;overflow:hidden;background:#0b0d0e;flex:none}
+#thumb img{width:100%}
+h2{font-size:clamp(20px,1.9vw,26px);font-weight:600;letter-spacing:-.7px;line-height:1.17;overflow-wrap:anywhere}
+#effect{border-top:1px solid #363b40;padding:20px 0;margin-bottom:12px}
+.keycaps{gap:7px;flex-wrap:wrap;color:var(--secondary)}
+kbd{font:550 16px/1.3 ui-monospace,Menlo,Consolas,monospace;padding:7px 12px;color:#f1f3f5;border:1px solid #50575f;background:#292d31;border-radius:7px;box-shadow:0 3px #393f45}
+.line{gap:12px;font-size:15px;margin-bottom:8px;overflow-wrap:anywhere}
+.line span{color:var(--secondary);font-size:12px;font-variant-numeric:tabular-nums}
+.line.skip{color:var(--secondary)}.line.skip img{opacity:.55}.line small{font-size:12px;line-height:1.25;color:var(--secondary);margin-left:auto;text-align:right}
+.guide{margin-top:24px;border-top:1px solid #363b40;padding:21px 0 0}
+summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;font-size:16px;gap:18px;font-weight:550}
+summary::-webkit-details-marker{display:none}
+summary:after{content:'＋';color:var(--lime);font-size:20px}
+details[open] summary:after{content:'−'}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:15px;margin-top:18px}
+article{background:#1b1e22;border:1px solid #303439;border-radius:14px;padding:20px}
+article b{color:var(--lime);font-weight:580;font-size:15px}
+article p{margin-top:9px;color:#c1cbd2;font-size:14px;overflow-wrap:anywhere}
+article strong{color:#fff;font-weight:550}
+.guide .note{margin-top:13px}
+.line img{width:24px;height:24px;border-radius:6px;object-fit:contain}
+.note{font-size:14px;color:var(--secondary);margin-top:auto}
+#effect p{font-size:15px;color:#c2c8ce}
+#effect .delay{color:var(--secondary);font-size:13px;margin-top:14px}
+footer{justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:34px;font-size:14px;color:var(--secondary)}
+#count{color:#dbe0e6}
+@media(max-width:900px){
+ main{max-width:710px}.grid{grid-template-columns:1fr}
+ aside{padding:21px}.slot{margin:15px 0}#effect{padding:16px 0;margin:0}
+ footer{margin-top:22px}#thumb{width:55px;height:55px;border-radius:11px}
+}
+@media(max-width:590px){
+ body{padding:15px}.title{gap:14px;margin-bottom:16px}
+ .pages{width:100%;gap:3px}.pages button{font-size:13px;padding:7px 5px;flex:auto}
+ #panel{gap:10px;padding:14px;border-radius:18px}.key[aria-pressed=true]{outline-width:2px;outline-offset:2px}
+ .key span{font-size:2.3cqw}.brand{font-size:15px}header{gap:8px;padding-bottom:12px}header>span{font-size:12px;text-align:right}
+ .grid{gap:22px}h2{font-size:21px}.state,.note,footer{font-size:13px}
+}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand"><img alt="" src="data:image/png;base64,__LOGO__">D200H for SimHub</div><span>Public edition · 1.2.4</span></header>
+<div class="title"><h1>Vovania</h1><nav class="pages" aria-label="Pages"><button>Home</button><button>Page 2</button><button>Gearbox</button></nav></div>
+<div class="grid">
+  <figure id="panel" aria-label="Ulanzi D200H layout"></figure>
+  <aside aria-live="polite">
+    <div class="state"><span id="position"></span><span id="action"></span></div>
+    <div class="slot"><div id="thumb"></div><h2 id="heading"></h2></div>
+    <div id="effect"></div>
+    <p class="note">This preview shows each button's assignment.</p>
+  </aside>
+</div>
+<footer><span id="help">Select SELECT GEARBOX MODE to open the gearbox page.</span><span id="count"></span></footer>
+<details class="guide"><summary>Set up on Windows 11</summary>
+<div class="steps">
+<article><b>01　Install</b><p>Exit SimHub, Ulanzi Studio and D200H Desk from the system tray. Open <strong>D200H-SimHub-Setup-1.2.4-Public.exe</strong> on your gaming PC. Use Locate for iRacing and Fire Up. You can finish those steps in the editor later.</p></article>
+<article><b>02　Enable</b><p>Finish Setup, open SimHub and enable <strong>D200H</strong>. If you see no prompt, open Settings → Plugins. Find your layout in <strong>Documents\SimHub\D200H.json</strong>.</p></article>
+<article><b>03　Test</b><p>Open D200H in SimHub and select <strong>Test buttons</strong>. Compare the icons and press the physical buttons. When you finish, select <strong>Enable actions</strong>.</p></article>
+<article><b>04　Edit</b><p>Select a button to edit the icon or steps. Choose <strong>Save and show</strong> to apply changes. Selecting a saved page also sends it to the panel.</p></article>
+</div>
+<p class="note">For direct MOZA AB9 control, open Page 3 in SimHub and choose <strong>Check AZOM</strong>. If the current layout is shown, choose <strong>Use AZOM actions</strong> and save. This preview shows the default keyboard bindings.</p>
+</details>
+</main>
+<script>
+'use strict';
+const pages=__ARTWORK__;
+const apps=__APPS__;
+const by=id=>document.getElementById(id);
+const text=(id,val)=>{by(id).textContent=val};
+const tabs=[...document.querySelectorAll('nav button')];
+const make=(tag,cls='',content='')=>{const el=document.createElement(tag);el.className=cls;el.textContent=content;return el};
+const image=b64=>{const el=make('img');el.src='data:image/png;base64,'+b64;el.alt='';el.draggable=false;return el};
+let selected=0;
+function describe(idx) {
+  const item=pages[selected].keys[idx];
+  Array.from(document.querySelectorAll('.key')).forEach((el,i)=>el.setAttribute('aria-pressed',String(i===idx)));
+  text('position','Button '+(idx+1));
+  by('thumb').replaceChildren();
+  if(item.image)by('thumb').append(image(item.image));
+  const effect=by('effect');
+  effect.replaceChildren();
+  const fire=item.hint==='Fire Up';
+  const program=item.hint?.endsWith('.exe');
+  const label=item.title || item.hint || 'Unassigned';
+  text('heading',label);
+  if(fire){
+    text('action','Set up 4 apps');
+    apps.forEach((value,i)=>{
+      const row=make('div','line');
+      row.append(make('span','',String(i+1).padStart(2,'0')),image(value.icon),make('div','',value.name));
+      if(value.hub){row.classList.add('skip');row.append(make('small','','Already running'))}
+      effect.append(row);
+    });
+    effect.append(make('p','delay','Choose the four app locations in Setup. Four 200 ms delays are included. SimHub is already running.'));
+  }else if(program){
+    text('heading','iRacing');text('action','Choose app location');
+    effect.append(make('p','','Use Locate in Setup to select '+item.hint+' on your PC.'));
+  }else if(item.target){
+    text('action','Switch page');text('heading',tabs[item.target-1].textContent);
+    effect.append(make('p','','Opens page '+item.target+'.'));
+  }else if(item.hint){
+    text('action','Keys');
+    const row=make('div','keycaps');
+    item.hint.split('+').forEach((key,i)=>{if(i)row.append(make('span','','+'));row.append(make('kbd','',key))});
+    effect.append(row);
+    if(!item.title)text('heading',item.gearbox||'Keyboard shortcut');
+    if(item.gearbox)effect.append(make('p','delay','Optional direct control in SimHub · AZOM AB9'));
+  }else{
+    text('action','No action');effect.append(make('p','','This button has no icon or assignment.'));
+  }
+}
+function clock(){
+  const time=by('time');
+  if(time)time.textContent=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false});
+}
+function show(index){
+  selected=index;
+  tabs.forEach((tab,i)=>{if(index===i)tab.setAttribute('aria-current','page');else tab.removeAttribute('aria-current')});
+  const grid=by('panel'), p=pages[index];
+  grid.replaceChildren();
+  p.keys.forEach((item,i)=>{
+    const node=make('button','key');
+    node.setAttribute('aria-label','Button '+(i+1)+' · '+(item.gearbox||item.title||item.hint||'Empty'));
+    node.title=item.hint||'No action';
+    if(item.image)node.append(image(item.image));
+    if(item.title)node.append(make('span','',item.title));
+    node.onclick=()=>item.target? show(item.target-1) : describe(i);
+    grid.append(node);
+  });
+  const mini=make('button','monitor');
+  mini.title='Open '+tabs[p.wide].textContent;
+  mini.setAttribute('aria-label','Wide display · '+mini.title);
+  mini.onclick=()=>show(p.wide);
+  if(p.mini==='clock'){mini.id='time'}else{
+    ['CPU','RAM','GPU'].forEach(s=>{const item=make('span','',s);item.append(make('b','','—'));mini.append(item)});
+  }
+  grid.append(mini);
+  clock();
+  text('help',['Select the clock for Page 2 or the gearbox icon for Page 3.','Select PC stats or the arrow to return home.','Select a button to see its shortcut. The red arrow and clock return home.'][index]);
+  text('count','Page '+(index+1)+' of 3 · '+p.keys.filter(x=>x.image).length+' of 13 buttons');
+  describe(index===0 ? 1 : 0);
+}
+tabs.forEach((btn,idx)=>{btn.onclick=()=>show(idx)});
+show(0);
+setInterval(clock,1000);
+</script>
+</body>
+</html>

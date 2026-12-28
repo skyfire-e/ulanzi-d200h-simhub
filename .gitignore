@@ -1,0 +1,13 @@
+/build/
+__pycache__/
+.DS_Store
+*.user
+*.suo
+.vs/
+*.rsp
+*.pdb
+*.ulanziDeckProfile
+*.ulanziProfile/
+D200H*.json
+*.env
+.env.*
