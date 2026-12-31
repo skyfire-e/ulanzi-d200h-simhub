@@ -18,6 +18,7 @@ internal static class KeyboardTests
         internal IntPtr active=target;
         internal long tick;
         internal Action prepare,waiting;
+        internal Action<bool> written;
         internal Action<int> onSample;
         protected override long Now=>tick;
         protected override void Delay(int ms,CancellationToken cancel){
@@ -29,6 +30,7 @@ internal static class KeyboardTests
         protected override Stroke Translate(Stroke key){prepare?.Invoke();return key;}
         protected override int Write(Stroke[] batch,bool up,out int error){
             writes.Add((up?"up ":"down ")+string.Join("+",batch.Select(k=>k.Vk.ToString()+(k.Extended?"e":""))));
+            written?.Invoke(up);
             int count=results.Count==0?batch.Length:results.Dequeue();
             error=count<batch.Length?123:0;
             return count;
@@ -55,8 +57,8 @@ internal static class KeyboardTests
         Check(tap.waits.TakeLast(2).SequenceEqual(new[]{2,500})&&tap.writes.Last()=="up 40e+17","only remaining gap and extended key");
         tap.tick+=200;tap.Tap("Ctrl+Shift+S");
         Check(tap.waits.Count==6&&tap.waits.Last()==70,"no idle penalty");
-        Reject<ArgumentOutOfRangeException>(()=>tap.Tap("F1",29));
-        Reject<ArgumentOutOfRangeException>(()=>tap.Tap("F1",501));
+        Reject<ArgumentOutOfRangeException>(()=>tap.Tap("F1",19));
+        Reject<ArgumentOutOfRangeException>(()=>tap.Tap("F1",5001));
 
         var stale=new Probe();
         stale.Tap("F1",100);

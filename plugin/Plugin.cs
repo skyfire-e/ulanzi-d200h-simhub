@@ -13,8 +13,8 @@ using Vovania.Deck;
 
 [assembly: AssemblyTitle("D200H for SimHub")]
 [assembly: AssemblyProduct("D200H for SimHub · "+Files.Edition)]
-[assembly: AssemblyVersion("1.2.5.0")]
-[assembly: AssemblyFileVersion("1.2.5.0")]
+[assembly: AssemblyVersion("1.2.6.0")]
+[assembly: AssemblyFileVersion("1.2.6.0")]
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 
 namespace Vovania

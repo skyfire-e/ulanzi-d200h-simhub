@@ -116,7 +116,7 @@ namespace Vovania.Deck
         void Open(string file,string args,Action beforeStart);
         void Link(string url,Action beforeStart);
         IntPtr Foreground();
-        void Send(List<Stroke> chord,int milliseconds,IntPtr foreground,string onlyIn,CancellationToken cancel,Action beforeDown,KeyDelivery delivery);
+        void Send(List<Stroke> chord,int milliseconds,IntPtr foreground,string onlyIn,CancellationToken cancel,Action beforeDown,KeyDelivery delivery,KeyboardHold hold);
         void HubAction(string name);
         void HubInput(string name);
     }
@@ -147,6 +147,8 @@ namespace Vovania.Deck
         }
         static void CheckButton(KeyDef key,string onlyIn)
         {
+            if(key.Steps.Any(s=>s.HoldWhilePressed)&&(key.Steps.Count!=1||key.Confirm))
+                throw new FormatException("Hold while pressed needs one step and no release confirmation.");
             if(key.Steps.Count>1&&key.Steps.Any(s=>s.Kind=="hold"))
                 throw new FormatException("A held input must be the only step on its button.");
             if(key.Steps.Count>1&&key.Steps.Any(s=>s.Kind=="ab9"))
@@ -177,11 +179,12 @@ namespace Vovania.Deck
         }
         internal static void Validate(Layout l,Op s,IActions host)
         {
+            if(s.HoldWhilePressed&&(s.Kind!="keys"||s.PressMs!=0))throw new FormatException("Hold while pressed cannot also use a timer.");
             if(s.Optional&&s.Kind!="app")throw new FormatException("Only a launch step can skip a missing file.");
             switch(s.Kind){
                 case "keys":
                     Shortcuts.Parse(s.Value);
-                    if(s.PulseMs<30||s.PulseMs>500)throw new FormatException("Choose a key press from 30 to 500 ms.");
+                    if(!s.HoldWhilePressed&&!KeyTiming.Valid(s.PulseMs))throw new FormatException("Choose a key press from 20 to 5,000 ms.");
                     break;
                 case "wait":WaitMs(s.Value);break;
                 case "app":
@@ -220,7 +223,7 @@ namespace Vovania.Deck
                 if(k.Missing)result.Add(new Problem{Page=p,Slot=i,Step=-1,Text="The icon is missing. Choose another image in the editor."});
                 try{CheckButton(k,p.OnlyIn);}
                 catch(FormatException ex){
-                    int step=k.Steps.FindIndex(s=>s.Kind=="hold"||s.Kind=="ab9");
+                    int step=k.Steps.FindIndex(s=>s.HoldWhilePressed||s.Kind=="hold"||s.Kind=="ab9");
                     result.Add(new Problem{Page=p,Slot=i,Step=step>=0?step:ShortcutAfterLaunch(k),Text=ex.Message});
                 }
                 for(int j=0;j<k.Steps.Count;j++){
@@ -252,11 +255,13 @@ namespace Vovania.Deck
         }
         internal static int Run(Layout l,KeyDef k,IActions h,Action<Op> navigate,CancellationToken cancel,
             IntPtr? foreground=null,string onlyIn=null,Action<KeyDelivery> sent=null,Action beforeDown=null,Action<string> pulse=null,
-            Action<int> plannedDelay=null)
+            Action<int> plannedDelay=null,KeyboardHold hold=null)
         {
             // Validate every required step before starting any program.
             // Skipping is opt-in and limited to absent launch targets.
             CheckButton(k,onlyIn);
+            if((hold?.Physical==true)!=k.Steps.Any(op=>op.HoldWhilePressed))
+                throw new InvalidOperationException("Hold while pressed requires a physical button.");
             bool launched=false;
             var omitted=new HashSet<Op>();
             foreach(var op in k.Steps){
@@ -279,7 +284,7 @@ namespace Vovania.Deck
                         else if(!foreground.HasValue)foreground=h.Foreground();
                         var delivery=new KeyDelivery();
                         try{
-                            h.Send(Shortcuts.Parse(op.Value),op.PulseMs,foreground.Value,onlyIn,cancel,beforeDown,delivery);
+                            h.Send(Shortcuts.Parse(op.Value),op.PulseMs,foreground.Value,onlyIn,cancel,beforeDown,delivery,op.LongPress?hold:null);
                             delivery.Completed=true;
                         }finally{sent?.Invoke(delivery);}
                         break;

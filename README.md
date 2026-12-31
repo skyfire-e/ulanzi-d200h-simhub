@@ -1,6 +1,6 @@
-# D200H for SimHub · 1.2.5 Public
+# D200H for SimHub · 1.2.6 Public
 
-[Download the Windows installer](https://github.com/skyfire-e/ulanzi-d200h-simhub/releases/download/v1.2.5/D200H-SimHub-Setup-1.2.5-Public.exe) · [Release files and checksums](https://github.com/skyfire-e/ulanzi-d200h-simhub/releases/tag/v1.2.5) · [Racing setup and diagnostics](docs/RACING.md)
+[Download the Windows installer](https://github.com/skyfire-e/ulanzi-d200h-simhub/releases/download/v1.2.6/D200H-SimHub-Setup-1.2.6-Public.exe) · [Release files and checksums](https://github.com/skyfire-e/ulanzi-d200h-simhub/releases/tag/v1.2.6) · [Racing setup and diagnostics](docs/RACING.md)
 
 A SimHub plugin for Ulanzi D200H on Windows 11 x64. SimHub manages the panel directly while it runs, including when minimized. Setup closes after installation. The plugin loads your layout from `Documents\SimHub\D200H.json` and sends its home page to the panel on start.
 
@@ -23,6 +23,23 @@ Existing installations retain their saved layout when **Current plugin layout** 
 
 Run Setup with **Current plugin layout** selected. An update without layout edits leaves both the current JSON and its previous copy intact. Setup will not clear local paths that you have already saved.
 
+### Keyboard changes in 1.2.6
+
+On the original Vovania Home page, two buttons now have specific timings.
+
+| Button | Shortcut | Press mode |
+| --- | --- | --- |
+| 5 · upper right | `Alt+Ctrl+U` | **Hold while pressed**. Hold for the game's exit or tow action. Lift your finger to release. |
+| 13 · Sorry | `Ctrl+Alt+M` | **Tap · 20 ms**. Each new press needs a physical release. The requested gap is 10 ms after a fast tap. |
+
+The other 30 shortcuts keep their 70 ms default. These are the layout's existing bindings. Check them against your own controls in the game. This update does not edit game settings.
+
+For a matching older Vovania profile, Setup and the plugin apply each change in memory. An explicit duration, different shortcut, custom image, label, confirmation or multi-step action keeps your choice. After saving, a return to Tap will stick. The installer shows the assignments before you confirm. On a customized profile select the key, choose **Keyboard shortcut → Press mode**, then **Save and show**.
+
+Check the exit binding while parked in a practice session. Release early to check cancellation, then hold until the game reacts. If fast taps are missed, try 40 or 70 ms. [Timing, conflicts and recovery](docs/RACING.md#keyboard-timing-and-cancellation)
+
+### Earlier updates
+
 Version 1.2.5 keeps a Fire Up step icon when you locate the same EXE in a new folder or change its launch arguments. A different program clears the old step icon. If an earlier version lost an icon, the editor can display it from the built-in Fire Up layout without rewriting your saved file. This requires the original button label and image, step count, step position and EXE name. A saved icon always takes priority.
 
 Setup asks before you switch layouts or close with unsaved app locations. Choose **No** to keep editing. An unreadable layout leaves the current selection intact.
@@ -39,7 +56,7 @@ If a custom macro opens an app or URL and then types keys, set **Send shortcuts 
 
 On a fresh Windows 11 x64 installation, install [SimHub](https://www.simhubdash.com/download-2/) first. The D200H installer contains the plugin and the Vovania layout. Ulanzi Studio and an old layout file are optional. If you have customized Vovania, use **Profile → Export JSON…** before reinstalling Windows and import that file in Setup to bring your own changes back.
 
-1. Copy `D200H-SimHub-Setup-1.2.5-Public.exe` to the PC. This file includes the plugin and the Vovania layout with its icons and actions. Export a fresh layout from Ulanzi Studio if you have changed it there. On a PC without SimHub, **Get SimHub from simhubdash.com** opens the official download page. Install SimHub, close it, then use **Find SimHub**.
+1. Copy `D200H-SimHub-Setup-1.2.6-Public.exe` to the PC. This file includes the plugin and the Vovania layout with its icons and actions. Export a fresh layout from Ulanzi Studio if you have changed it there. On a PC without SimHub, **Get SimHub from simhubdash.com** opens the official download page. Install SimHub, close it, then use **Find SimHub**.
 2. Exit SimHub, Ulanzi Studio and D200H Desk from the system tray. If OpenDeck controls the D200H, release the panel there.
 3. Double-click the installer under your Windows account. The executable is unsigned, so Windows may show a prompt. The source archive includes `CHECKSUMS.txt` to verify its SHA-256.
 4. Review the selected layout. For an update, Setup selects the saved plugin layout first and checks its backup if it cannot read the current file. On a clean system, Setup selects **Built-in Vovania**. To use a Studio profile, select it under **Choose layout**. Setup searches the Ulanzi folders in local and roaming AppData. Several junctions to the same folder produce one entry when Windows can identify the folder. Distinct profiles with the same name stay separate.
@@ -78,7 +95,8 @@ After you configure your app locations, **Fire Up** launches iRSidekickLivery, g
 - Click a saved page tab to select it in the editor and on the panel. With unsaved edits, tabs change only the draft. The header distinguishes the panel page from the page being edited. Physical navigation never moves your current edit.
 - Under **Press wide display**, select a destination or **No action** for this page. **Send shortcuts to** optionally allows keyboard shortcuts only when a specific EXE is in front. **Open page when this app becomes active** links a page to an app. Both app settings use just the EXE name. No app is linked by default.
 - **Record** captures left and right modifiers separately. When recording Enter, check **Enter** or **NumEnter** before applying. If Windows does not supply enough detail, choose the correct key in the dialog. Existing bindings stay unchanged.
-- **Key press duration** defaults to 70 ms. Try 100 or 150 ms in a game that polls keys slowly. **Skip this app if its file is missing** applies only to that launch step. Required files and invalid commands are checked before any part of a macro runs.
+- Under **Press mode**, choose **Tap** for 20–500 ms, **Hold while pressed** for a single shortcut that follows the physical button, or **Timed hold** for a fixed 750–5,000 ms. Use **Key press duration** to adjust a tap or timer. A physical hold can last up to 60 seconds. Changing window or page cancels a long hold. Other shortcuts pressed during a held keyboard command are skipped to avoid mixing keys.
+- **Skip this app if its file is missing** applies only to that launch step. Required files and invalid commands are checked before any part of a macro runs.
 - **Hold for 0.8 s, then release to run** helps prevent accidental presses. Aim for a full second. An interrupted or ambiguous hold is cancelled. It is off by default. A release before 800 ms or after 10 seconds cancels the command. A confirmed release runs one action or macro. The raw SimHub input, if enabled, also waits for confirmation.
 - Choose an icon and edit the button label. The preview uses the same 64 UTF-16 unit limit as the panel packet. Longer labels are kept in the layout up to 128 units. The editor supports PNG, JPEG, BMP, ICO, TIFF and the first frame of a GIF. The limit is 8 MB, 24 MP and 8,192 pixels on either side. The editor fits images into 196 × 196 pixels with a black background. If a page exceeds the panel's capacity, the plugin reduces the color palette of the transmitted copy.
 - Select **+ Add step** to add an action. Type a shortcut such as `Ctrl+Shift+S` or record it. Select an EXE or LNK to launch an app. EXE steps also accept arguments. Delays use milliseconds. Use the up and down arrows to reorder steps. A button can have up to 80 steps.
@@ -115,7 +133,7 @@ Exporting over a managed layout or backup is blocked even through another juncti
 
 To roll back the plugin, disable D200H in SimHub, exit SimHub from the system tray and remove `Vovania.D200H.dll` from its installation folder. To restore the previous plugin, rename `Vovania.D200H.dll.previous` to `Vovania.D200H.dll`. To transfer your layout to another PC, copy `D200H.json`.
 
-Back up the JSON file before downgrading. Profiles with app restrictions, app links, direct AB9 actions, held inputs, confirmation holds, custom pulse times or optional apps use format 2. Older versions require their previous format 1 layout. Keep a separate copy of the current file before restoring any backup.
+Back up both JSON files before downgrading. This version reads formats 1, 2 and 3. Saving a layout with physical keyboard holds, taps below 30 ms or timed holds uses format 3. Older plugins cannot read format 3. Use your saved pre-update layout if you return to an earlier release.
 
 If the panel does not connect, close any other software using the device and select **Show on panel**. **Diagnostics** includes the SimHub version, page transfers, `010B` replies and button presses. **Copy summary** copies a report without file names, paths or assignments. Use **Diagnostics → Retry releases** for a SimHub input that failed to release. This retries only the outstanding release. For a Windows keyboard warning, press and release the listed keys on the physical keyboard before attempting another shortcut.
 

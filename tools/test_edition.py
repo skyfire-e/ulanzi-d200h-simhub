@@ -47,6 +47,21 @@ class EditionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Private path"):
             verify_layout("Public", self.raw())
 
+    def test_shortcut_modes(self):
+        for slot, field, value in [(4, "holdWhilePressed", False), (4, "holdWhilePressed", 1),
+                                    (4, "pressMs", 70), (12, "pressMs", 70), (12, "value", "X")]:
+            step = self.preset["pages"][0]["keys"][slot]["steps"][0]
+            before = step.copy()
+            with self.subTest(slot=slot, field=field):
+                step[field] = value
+                with self.assertRaisesRegex(ValueError, "timing"):
+                    verify_layout("Public", self.raw())
+                step.clear()
+                step.update(before)
+        self.preset["pages"][2]["keys"][1]["steps"][0]["pressMs"] = 20
+        with self.assertRaisesRegex(ValueError, "actions"):
+            verify_layout("Public", self.raw())
+
     def test_mixed_installers(self):
         a, b = b"preset-a", b"preset-b"
         dll = b"dll" + a

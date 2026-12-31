@@ -40,7 +40,7 @@ internal static class RacingTests
         var s=new Simulator();
         var key=p.Keys[2];
         key.Steps[0].PressMs=1;Fails(()=>Commands.Run(l,key,s,null,CancellationToken.None));
-        key.Steps[0].PressMs=501;Fails(()=>Commands.Run(l,key,s,null,CancellationToken.None));
+        key.Steps[0].PressMs=5001;Fails(()=>Commands.Run(l,key,s,null,CancellationToken.None));
         key.Steps[0].PressMs=0;
         key.Steps.Add(new Op{Kind="hold",Value="PTT"});
         Fails(()=>Commands.Run(l,key,s,null,CancellationToken.None));
@@ -58,7 +58,11 @@ internal static class RacingTests
         Check(Commands.Run(l,launcher,s,null,CancellationToken.None)==1&&s.events.Single()=="open:present.exe","skip optional missing app only");
         launcher.Steps[0].Value="bad.exe";Fails(()=>Commands.Run(l,launcher,s,null,CancellationToken.None));
         Check(s.events.Count==1,"optional flag never bypasses path validation");
-        Check(l.Format==2&&source.Format==1,"guarded profile cannot be silently downgraded");
+        Check(l.Format==3&&source.Format==3,"racing keys cannot be silently downgraded");
+        var old=new Layout{Home="test",Pages={new Sheet{Id="test"}}};
+        Check(old.Copy().Format==1,"plain layout stays compatible");
+        old.Pages[0].OnlyIn="game.exe";
+        Check(old.Copy().Format==2,"an app restriction still requires format 2");
         Console.WriteLine("Race settings, migration, wide-display routes, invalid input and shortcut safeguards OK.");
     }
     static void PanelCheck(Layout source){
@@ -130,8 +134,8 @@ internal static class RacingTests
             controller.Start();Until(()=>panel.foregroundQueries==1,"app observed during test");
             Check(controller.PageName==linked.Pages[0].Name,"no automatic navigation in test");
             controller.TestMode(false);
-            Until(()=>controller.Ready&&controller.PageName==linked.Pages[1].Name,"foreground-linked page",3200);
-            panel.Tap(10);Until(()=>controller.Ready&&controller.PageName==linked.Pages[0].Name,"manual navigation while app stays active");
+            Until(()=>ReadyOn(controller,linked.Pages[1]),"foreground-linked page",3200);
+            panel.Tap(10);Until(()=>ReadyOn(controller,linked.Pages[0]),"manual navigation while app stays active");
             Check(panel.foregroundQueries==1,"single foreground query per stable window");
         }
         Console.WriteLine("Opt-in foreground links, transient windows, manual navigation and unlinked applications OK.");
@@ -155,7 +159,7 @@ internal static class RacingTests
             Check(controller.Snapshot().Info==1&&controller.Snapshot().Beats>0,"handshake counters");
             panel.Tap(9);Until(()=>panel.written==2,"gearbox upload");
             var watch=Stopwatch.StartNew();
-            Until(()=>controller.Ready&&controller.PageName==gears.Name,"gearbox accepts input during heartbeats",1200);
+            Until(()=>ReadyOn(controller,gears),"gearbox accepts input during heartbeats",1200);
             Check(watch.ElapsedMilliseconds<1200&&injected,"no 1.5 second input delay after upload");
             Check(panel.events.IsEmpty&&controller.Snapshot().Skipped>=2,"no command carried through transfer");
             panel.queue.Add(PacketTests.Key(11,true,2));panel.queue.Add(PacketTests.Key(11,false));
@@ -167,10 +171,10 @@ internal static class RacingTests
             for(int i=3;i<10;i++){panel.Tap(i);int target=i+3;Until(()=>panel.presses==target,"gear "+i);}
             Check(panel.starts.Skip(5).SequenceEqual(Enumerable.Range(115,7)),"all ten gearbox modes");
             panel.Tap(4);panel.Tap(10);
-            Until(()=>controller.Ready&&controller.PageName==l.Pages[0].Name,"return after tap");
+            Until(()=>ReadyOn(controller,l.Pages[0]),"return after tap");
             Check(panel.presses==13&&panel.events.Last()=="chord:16+116","back does not eat the previous tap");
-            panel.Tap(13);Until(()=>controller.Ready&&controller.PageName==l.Pages[1].Name,"wide to stats");
-            panel.Tap(13);Until(()=>controller.Ready&&controller.PageName==l.Pages[0].Name,"wide to Home");
+            panel.Tap(13);Until(()=>ReadyOn(controller,l.Pages[1]),"wide to stats");
+            panel.Tap(13);Until(()=>ReadyOn(controller,l.Pages[0]),"wide to Home");
             Check(panel.miniModes.Count(x=>x=='2')==3&&controller.Snapshot().Navigations==4,"wide routes and clearing");
             Check(panel.foregroundQueries==0,"manual profiles do not poll app names");
             Check(controller.Snapshot().Duplicates>=13&&controller.Snapshot().Pulses==13,"physical duplicates suppressed");
@@ -232,7 +236,7 @@ internal static class RacingTests
             }
         }
         var saved=l.Copy();
-        Check(saved.Format==2&&Ab9.IsDirect(saved.Pages[2])==true,"saved direct mode");
+        Check(saved.Format==3&&Ab9.IsDirect(saved.Pages[2])==true,"saved direct mode");
         Ab9.Switch(saved.Pages[2],false);
         Check(Ab9.IsDirect(saved.Pages[2])==false&&saved.Pages[2].Keys[1].Steps.Single().PulseMs==110,"restore keyboard mode and timings");
         Console.WriteLine("All ten AZOM mappings, AB9 status checks, no fallback on failure and reversible edits OK.");
@@ -248,7 +252,7 @@ internal static class RacingTests
             panel.queue.Add(PacketTests.Key(0));
             panel.queue.Add(PacketTests.Key(0,true,2));
             Until(()=>panel.events.Contains("downRadio"),"radio press");
-            panel.Tap(4);Until(()=>panel.presses==1,"hotkey while talking");
+            panel.Tap(5);Until(()=>panel.presses==1,"hotkey while talking");
             panel.queue.Add(PacketTests.Key(0,false));
             Until(()=>panel.events.Contains("upRadio"),"radio release retry");
             Check(panel.attempts==2&&panel.events.Count(x=>x=="downRadio")==1,"retry up only");
@@ -260,8 +264,8 @@ internal static class RacingTests
             panel.queue.Add(PacketTests.Key(0));Until(()=>controller.Snapshot().InputDown==3,"hold before page");
             panel.Tap(9);Until(()=>controller.Snapshot().InputUp==3,"release on page");
             panel.queue.Add(PacketTests.Key(0,false));
-            Until(()=>controller.Ready&&controller.PageName==l.Pages[2].Name,"gearbox after hold");
-            controller.Back();Until(()=>controller.Ready&&controller.PageName==l.Pages[0].Name,"back from radio");
+            Until(()=>ReadyOn(controller,l.Pages[2]),"gearbox after hold");
+            controller.Back();Until(()=>ReadyOn(controller,l.Pages[0]),"back from radio");
             panel.queue.Add(PacketTests.Key(0));Until(()=>controller.Snapshot().InputDown==4,"hold on unload");
         }
         Check(panel.events.Count(x=>x=="upRadio")==4,"release on unload");
@@ -270,7 +274,7 @@ internal static class RacingTests
     static void GuardedButton(Layout source){
         var l=source.Copy();l.PublishInputs=true;
         var button=l.Pages[0].Keys[2];button.Confirm=true;
-        Check(button.Copy().Confirm&&l.Copy().Format==2,"confirmation setting survives copies");
+        Check(button.Copy().Confirm&&l.Copy().Format==3,"confirmation setting survives copies");
         var panel=new Simulator();
         using(var controller=new Engine(panel,l)){
             controller.Start();Until(()=>controller.Ready,"guarded button ready");
@@ -298,7 +302,7 @@ internal static class RacingTests
         using(var controller=new Engine(panel,l)){
             controller.Start();Until(()=>controller.Ready,"queue ready");
             panel.Tap(0);panel.Tap(9);
-            Until(()=>controller.Ready&&controller.PageName==l.Pages[2].Name,"delayed macro stopped");
+            Until(()=>ReadyOn(controller,l.Pages[2]),"delayed macro stopped");
             Check(panel.presses==0&&controller.Snapshot().Cancelled==1,"no delayed controls from another page");
             panel.Tap(1);panel.Tap(2);panel.Tap(3);
             Until(()=>controller.Snapshot().Pending==3&&panel.starts.Count==1,"commands queued");
@@ -349,7 +353,7 @@ internal static class RacingTests
             panel.Tap(0);Until(()=>panel.events.Contains("hub:OtherPlugin.Wait"),"blocked action");
             for(int i=0;i<6;i++)panel.Tap(1);
             Until(()=>controller.Snapshot().Pending==7,"filled hub queue");
-            panel.Tap(4);Until(()=>panel.presses==1,"keys remain independent of slow hub action",600);
+            panel.Tap(5);Until(()=>panel.presses==1,"keys remain independent of slow hub action",600);
             controller.TestMode(true);controller.TestMode(false);
             Check(controller.Snapshot().Pending==1&&controller.Snapshot().Cancelled==6,"cancelled slots immediately reusable");
             panel.Tap(2);Until(()=>controller.Snapshot().Pending==2,"fresh input after test");

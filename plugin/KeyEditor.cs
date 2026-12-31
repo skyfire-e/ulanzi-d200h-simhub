@@ -51,7 +51,7 @@ namespace Vovania.Deck
                 inspect.Children.Add(Text("Add a shortcut, an app or a page switch. Steps run in order.",13,Muted,false,10));
                 inspect.Children.Add(Row(Btn("Keys",()=>AddOp("keys",false)),Btn("App",()=>AddOp("app",false)),Btn("Page",()=>AddOp("page",false))));
             }else{
-                if(!k.Steps.Any(op=>op.Kind=="hold")){
+                if(!k.Steps.Any(op=>op.Kind=="hold"||op.HoldWhilePressed)){
                     inspect.Children.Add(Toggle("Hold for 0.8 s, then release to run",k.Confirm,value=>{
                         k.Confirm=value;Change();board.Caption(slot);
                     }));
@@ -125,7 +125,7 @@ namespace Vovania.Deck
             Current.Icon=Artwork.Prepare(Files.Read(file,Files.PictureLimit));Current.Missing=false;KeyChanged();
         }
         void KeyChanged(){
-            if(Current.Steps.Count==0||Current.Steps.Any(op=>op.Kind=="hold"))Current.Confirm=false;
+            if(Current.Steps.Count==0||Current.Steps.Any(op=>op.Kind=="hold"||op.HoldWhilePressed))Current.Confirm=false;
             Change();board.Update(slot);DrawKey();DrawOptions();Report();
         }
         void MoveStep(int offset){
@@ -140,8 +140,8 @@ namespace Vovania.Deck
             }
         }
         void AddOp(string kind,bool replace){
-            if(((kind=="hold"||kind=="ab9")&&Current.Steps.Count>(replace?1:0))||(!replace&&Current.Steps.Any(x=>x.Kind=="hold"||x.Kind=="ab9"))){
-                Alert(this,"Use a separate button for a held input or AB9 layout. Use Type to replace the current step.");return;
+            if(((kind=="hold"||kind=="ab9")&&Current.Steps.Count>(replace?1:0))||(!replace&&Current.Steps.Any(x=>x.Kind=="hold"||x.Kind=="ab9"||x.HoldWhilePressed))){
+                Alert(this,"Use a separate button for Hold while pressed, a held SimHub input or an AB9 layout. Switch to Tap to add more steps.");return;
             }
             if(!replace && Current.Steps.Count>=80){Alert(this,"A button can have up to 80 steps.");return;}
             if(replace && Current.Steps[step].Kind==kind)return;
@@ -159,6 +159,33 @@ namespace Vovania.Deck
             if(replace)Current.Steps[step]=op;
             else{Current.Steps.Add(op);step=Current.Steps.Count-1;}
             KeyChanged();
+        }
+        void SetTiming(Op op,bool physical,int ms){
+            if(physical&&Current.Steps.Count!=1){
+                Alert(this,"Hold while pressed needs a button with just one keyboard shortcut.");return;
+            }
+            if(physical&&Current.Confirm&&!Ask(this,"Hold while pressed starts on button down. Remove the 0.8 s release confirmation?"))return;
+            op.HoldWhilePressed=physical;
+            op.PressMs=physical?0:ms;
+            KeyChanged();
+        }
+        IEnumerable<KeyValuePair<string,Action>> PressModes(Op op){
+            yield return Choice("Tap",()=>{if(op.LongPress)SetTiming(op,false,70);});
+            if(Current.Steps.Count==1)
+                yield return Choice("Hold while pressed",()=>{if(!op.HoldWhilePressed)SetTiming(op,true,0);});
+            yield return Choice("Timed hold",()=>{if(!op.TimedHold)SetTiming(op,false,1500);});
+        }
+        void DrawTiming(Op op){
+            var mode=Dropdown(op.HoldWhilePressed?"Hold while pressed":op.TimedHold?"Timed hold":"Tap",()=>PressModes(op));
+            var group=Row(Stack(Section("Press mode"),mode));
+            if(!op.HoldWhilePressed){
+                var choices=op.TimedHold?new[]{750,1000,1500,2000,2500,3000,3500,4000,4500,5000}:
+                    new[]{20,30,40,50,70,100,150,200,300,500};
+                var duration=Dropdown(op.PulseMs+" ms",()=>choices.Select(ms=>
+                    Choice(ms+" ms"+(ms==70?" · Default":ms==20?" · Fast":""),()=>SetTiming(op,false,ms))));
+                group.Children.Add(Stack(Section("Key press duration"),duration));
+            }
+            inspect.Children.Add(group);
         }
         void DrawFields(Op op,Action refreshRow){
             int n=step;
@@ -197,17 +224,21 @@ namespace Vovania.Deck
                     inspect.Children.Add(Pair(input,Btn("Record",()=>{
                         string chord=Record();if(chord!=null)input.Text=chord;
                     }),0,6));
-                    var timing=Dropdown(op.PulseMs+" ms",()=>new[]{40,50,70,100,150,200,300,500}
-                        .Select(ms=>Choice(ms+" ms"+(ms==70?" · Default":""),()=>{op.PressMs=ms;KeyChanged();})));
-                    inspect.Children.Add(Row(Stack(Section("Key press duration"),timing)));
+                    DrawTiming(op);
                     int afterLaunch=Commands.ShortcutAfterLaunch(Current);
                     if(afterLaunch>=0&&(afterLaunch<=n||string.IsNullOrEmpty(selected.OnlyIn))){
                         note.Text=string.IsNullOrEmpty(selected.OnlyIn)?
                             "Choose an EXE under ‘Send shortcuts to’. This macro cannot run without a target.":
                             "The first shortcut after an app or link opens waits up to two seconds for "+selected.OnlyIn+". Later shortcuts require the same active window. Skipping an app keeps the original target.";
                         if(string.IsNullOrEmpty(selected.OnlyIn))note.Foreground=Warm;
-                    }else note.Text="Enter a shortcut such as Ctrl+Shift+S or record one. "+
-                        (string.IsNullOrEmpty(selected.OnlyIn)?"It goes to the active window.":"Only active in "+selected.OnlyIn+".");
+                    }else{
+                        string help=op.HoldWhilePressed?
+                            "Press to hold the keys. Release to stop. Changing window or page also releases them. Safety limit · 60 s.":
+                            op.TimedHold?"A tap holds the keys for the full duration, even after you lift your finger.":
+                            op.PulseMs==KeyTiming.Fast?"Fast tap · 20 ms down, 10 ms gap. If the game misses a tap, try 40 or 70 ms.":
+                            "Enter a shortcut such as Ctrl+Shift+S or record one.";
+                        note.Text=help+" "+(string.IsNullOrEmpty(selected.OnlyIn)?"Sent to the active window.":"Only active in "+selected.OnlyIn+".");
+                    }
                     break;
                 case "app":
                     inspect.Children.Add(Pair(input,Btn("Browse",()=>{

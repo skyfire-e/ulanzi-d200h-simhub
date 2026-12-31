@@ -321,6 +321,7 @@ namespace Vovania.Deck
                 layout.Home=Id(home==""?all[0]:home);
                 layout.MigrateNames();
                 layout.Normalize();
+                layout.UpgradeRacingKeys();
                 return layout;
             }
         }

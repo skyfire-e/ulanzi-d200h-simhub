@@ -10,6 +10,9 @@ internal static class Tests
     internal static void Main(string[] args)
     {
         var p=Layout.Preset();
+        if(args.Length==1&&args[0]=="--hold-limit"){ShortcutTests.HoldLimit();return;}
+        if(args.Length==1&&args[0]=="--shortcuts"){ShortcutTests.Test(p);return;}
+        if(args.Length==2&&args[0]=="--upgrade-from"){ShortcutTests.Upgrade(p,Files.Read(args[1]));return;}
         if(args.Length==1&&args[0]=="--edition"){EditionTests.Test(p);Editing125.Test(p);return;}
         if(args.Length==1&&args[0]=="--regression123"){KeyboardTests.Test();Regression123.Test(p);return;}
         if(args.Length==1&&args[0]=="--reliability"){Reliability.Test(p);Regression122.Test(p);KeyboardTests.Test();Regression123.Test(p);return;}
@@ -53,6 +56,7 @@ internal static class Tests
         Editing125.Test(p);
         PacketTests.Test(p);
         KeyboardTests.Test();
+        ShortcutTests.Test(p);
         StorageTests.Test(p,args);
         BehaviorTests.Test(p);
         RacingTests.Test(p);

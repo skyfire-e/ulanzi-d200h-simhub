@@ -46,9 +46,9 @@ internal sealed class Simulator : IBackend,IPanel,IInputRegistry
     public string ForegroundApp(IntPtr window){Interlocked.Increment(ref foregroundQueries);return appName;}
     public object HubProperty(string name)=>property?.Invoke(name);
     public void Register(string name){onRegister?.Invoke(name);registration.Enqueue(name);}
-    public void Send(List<Stroke> keys,int milliseconds,IntPtr foreground,string onlyIn,CancellationToken cancel,Action beforeDown,KeyDelivery delivery){
+    public void Send(List<Stroke> keys,int milliseconds,IntPtr foreground,string onlyIn,CancellationToken cancel,Action beforeDown,KeyDelivery delivery,KeyboardHold hold){
         if(keyboard!=null){
-            keyboard.Send(keys,milliseconds,foreground,onlyIn,cancel,beforeDown,delivery);
+            keyboard.Send(keys,milliseconds,foreground,onlyIn,cancel,beforeDown,delivery,hold);
             return;
         }
         cancel.ThrowIfCancellationRequested();
@@ -110,10 +110,16 @@ internal sealed class Simulator : IBackend,IPanel,IInputRegistry
 }
 internal static class BehaviorTests
 {
-    internal static void Until(Func<bool> ready,string msg,int limit=2400){
+    // Never combine readiness from the old page with the name of a new
+    // page. The two public getters can straddle the USB navigation event.
+    internal static bool ReadyOn(Engine engine,Sheet page){
+        var state=engine.Snapshot();
+        return state.Ready&&!state.Test&&state.Screen?.Page.Id==page.Id&&state.Screen.Page.Name==page.Name;
+    }
+    internal static void Until(Func<bool> ready,string msg,int limit=2400,Func<string> details=null){
         var watch=Stopwatch.StartNew();
         while(!ready()){
-            if(watch.ElapsedMilliseconds>=limit)throw new Exception("Timeout: "+msg);
+            if(watch.ElapsedMilliseconds>=limit)throw new Exception("Timeout: "+msg+(details==null?"":" · "+details()));
             Thread.Sleep(10);
         }
     }
@@ -159,16 +165,20 @@ internal static class BehaviorTests
             Check(engine.PageName==l.Pages[0].Name && a.events.IsEmpty,"test suppresses navigation and inputs");
             engine.TestMode(false);
             a.Tap(9);
-            Until(()=>engine.Ready && engine.PageName==l.Pages[2].Name,"go gearbox");
+            Until(()=>ReadyOn(engine,l.Pages[2]),"go gearbox");
             Check(a.miniModes.Count(mode=>mode=='2')==1,"same mode avoids repainting the wide screen");
             a.Tap(5);Until(()=>a.presses==1,"Shift F6");
             Check(a.events.Contains("chord:16+117"),"right Shift F6");
             Until(()=>a.events.Contains("down5")&&a.events.Contains("up5"),"input pair");
-            a.Tap(10);Until(()=>engine.Ready&&engine.PageName==l.Pages[0].Name,"back home");
+            a.Tap(10);Until(()=>ReadyOn(engine,l.Pages[0]),"back home");
             Check(a.presses==1,"single dispatch");
-            engine.Shift(1);Until(()=>engine.Ready&&engine.PageName==l.Pages[1].Name,"next page");
+            bool readyBefore=engine.Ready;
+            engine.Shift(1);
+            Check(readyBefore&&engine.PageName==l.Pages[1].Name&&!ReadyOn(engine,l.Pages[1]),
+                "a page name change cannot reuse readiness from the preceding page");
+            Until(()=>ReadyOn(engine,l.Pages[1]),"next page");
             Check(a.miniModes.TakeLast(2).SequenceEqual(new[]{'2','0'}),"switch to stats clears the wide screen");
-            engine.Shift(-1);Until(()=>engine.Ready&&engine.PageName==l.Pages[0].Name,"previous page");
+            engine.Shift(-1);Until(()=>ReadyOn(engine,l.Pages[0]),"previous page");
             Check(a.miniModes.TakeLast(2).SequenceEqual(new[]{'2','1'}),"switch to clock clears the wide screen");
             a.ack=false;engine.Shift(1);Until(()=>a.written>=6,"sent");
             var replies=engine.Snapshot().Received;
@@ -185,8 +195,8 @@ internal static class BehaviorTests
             engine.TestMode(false);
             l.Pages[0].Keys[9].Steps[0].Kind="once";l.PublishInputs=false;
             engine.Load(l);Until(()=>engine.Ready,"once layout");
-            a.Tap(9);Until(()=>engine.Ready && engine.PageName==l.Pages[2].Name,"once");
-            a.Tap(0);Until(()=>engine.Ready&&engine.PageName==l.Pages[0].Name,"automatic return");
+            a.Tap(9);Until(()=>ReadyOn(engine,l.Pages[2]),"once");
+            a.Tap(0);Until(()=>ReadyOn(engine,l.Pages[0]),"automatic return");
             Check(a.presses==2,"once triggered");
             engine.Shift(0);
         }
@@ -210,14 +220,18 @@ internal static class BehaviorTests
             controller.Start();Until(()=>controller.Ready,"new panel");
             panel.Tap(2);Until(()=>panel.events.Contains("url"),"commands");
             Check(panel.events.Contains("input:Ignition")&&panel.events.Contains("hub:D200HPlugin.NextPage"),"SimHub actions");
-            panel.Tap(0);panel.Tap(9);Until(()=>controller.Ready&&controller.PageName==third.Name,"navigation during macro");
+            panel.Tap(0);panel.Tap(9);Until(()=>ReadyOn(controller,third),"navigation during macro");
             panel.queue.Add(PacketTests.Key(0));
-            Until(()=>panel.presses==1&&controller.Pressed(0),"same position on different page");
+            Until(()=>panel.presses==1&&controller.Pressed(0),"same position on different page",details:()=>{
+                var s=controller.Snapshot();
+                return $"ready={s.Ready} down={s.UsbDown} mask={s.Mask} gaps={s.InputGaps} duplicates={s.Duplicates} "+
+                    $"skipped={s.Skipped} errors={s.Failed} presses={panel.presses} pending={s.Pending}";
+            });
             Check(panel.events.Contains("chord:16+112"),"Shift F1");
             panel.removed=true;Until(()=>!controller.Connected&&panel.closes>0,"disconnect");
             Until(()=>panel.events.Count(x=>x=="up0")==2,"release on unplug");
             panel.removed=false;
-            Until(()=>controller.Ready&&controller.PageName==third.Name,"reconnect",4500);
+            Until(()=>ReadyOn(controller,third),"reconnect",4500);
             panel.Tap(0);Until(()=>panel.presses==2,"tap after reconnect");
             Check(!panel.events.Contains("chord:17+68"),"cancel script on unplug");
         }

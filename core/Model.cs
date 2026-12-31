@@ -120,6 +120,7 @@ namespace Vovania.Deck
         [DataMember(Name="pages",Order=3)] public List<Sheet> Pages=new List<Sheet>();
         [DataMember(Name="publishInputs",Order=7,EmitDefaultValue=false)] public bool PublishInputs=false;
         [DataMember(Name="namesMigrated",Order=8,EmitDefaultValue=false)] public bool NamesMigrated=true;
+        [DataMember(Name="racingKeysMigrated",Order=9,EmitDefaultValue=false)] public bool RacingKeysMigrated=true;
         internal Sheet Find(string id)=>Pages.FirstOrDefault(p=>p.Id==id);
         internal static Layout Preset()=>Read(Files.Resource("Vovania.json"));
         internal static Layout Open(string path)=>Read(Files.Read(path));
@@ -141,6 +142,7 @@ namespace Vovania.Deck
                 // DataContract leaves this flag false for pre-1.2.1 files.
                 if(!doc.NamesMigrated)doc.MigrateNames();
                 doc.Normalize();
+                if(!doc.RacingKeysMigrated)doc.UpgradeRacingKeys();
                 return doc;
             }
         }
@@ -171,6 +173,32 @@ namespace Vovania.Deck
             if(stats.WidePage==null)stats.WidePage=home.Id;
             if(gears.WidePage==null)gears.WidePage=home.Id;
         }
+        // Update only the two untouched buttons from the original profile.
+        // Old JSON has no migration marker. Once saved, a user's later choice
+        // (including the implicit 70 ms default) always takes precedence.
+        static readonly Lazy<KeyDef[]> originalKeys=new Lazy<KeyDef[]>(()=>{
+            var preset=Preset();
+            return preset.Find("9NGutX_tJGkwURnK").Keys;
+        });
+        internal void UpgradeRacingKeys()
+        {
+            RacingKeysMigrated=true;
+            var page=Find("9NGutX_tJGkwURnK");
+            if(Format>=3||page?.Profile!="Vovania")return;
+            foreach(int slot in new[]{4,12}){
+                var key=page.Keys[slot];
+                if(key.Confirm||key.Missing||key.Steps.Count!=1||!string.IsNullOrEmpty(key.Label))continue;
+                var op=key.Steps[0];
+                if(op.Kind!="keys"||op.PressMs!=0||op.HoldWhilePressed||op.Optional||
+                    !string.IsNullOrEmpty(op.Badge)||!string.IsNullOrEmpty(op.Args))continue;
+                var original=originalKeys.Value[slot];
+                if(key.Icon!=original.Icon||op.Value!=original.Steps[0].Value)continue;
+                op.HoldWhilePressed=original.Steps[0].HoldWhilePressed;
+                op.PressMs=original.Steps[0].PressMs;
+                Format=3;
+            }
+        }
+
         internal void MigrateNames()
         {
             if(Pages==null)return;
@@ -186,7 +214,7 @@ namespace Vovania.Deck
         }
         internal void Normalize()
         {
-            if((Format!=1 && Format!=2) || Pages==null || Pages.Count<1 || Pages.Count>120 || Brightness<1 || Brightness>100)
+            if((Format<1 || Format>3) || Pages==null || Pages.Count<1 || Pages.Count>120 || Brightness<1 || Brightness>100)
                 throw new InvalidDataException("Use a D200H layout with 1–120 pages and brightness of 1–100%.");
             var ids=new HashSet<string>();
             long art=0;
@@ -210,6 +238,9 @@ namespace Vovania.Deck
                     {
                         if(s==null || String.IsNullOrEmpty(s.Kind) || s.Kind.Length>64)throw new InvalidDataException("An action type is missing.");
                         s.Value=s.Value??"";s.Args=s.Args??"";
+                        if(s.HoldWhilePressed&&(s.Kind!="keys"||s.PressMs!=0||k.Confirm||k.Steps.Count!=1))
+                            throw new InvalidDataException("Hold while pressed needs one keyboard shortcut, without a timer or release confirmation.");
+                        if(s.Kind=="keys"&&(s.HoldWhilePressed||s.PulseMs<30||s.TimedHold))Format=3;
                         if(s.SuggestedExe!=null&&(s.Kind!="app"||!Commands.ValidProgramName(s.SuggestedExe)))
                             throw new InvalidDataException("A suggested application must be an EXE filename without a path.");
                         if(s.Value.Length>32760 || s.Args.Length>32760 || (s.Value+s.Args).Contains("\0"))
@@ -232,7 +263,7 @@ namespace Vovania.Deck
                 // Older releases must not silently ignore app restrictions
                 // or reinterpret held actions on a safety-sensitive profile.
                 if(!string.IsNullOrEmpty(p.OnlyIn)||!string.IsNullOrEmpty(p.ActivateFor)||p.Keys.Any(k=>k.Confirm)||
-                    p.Keys.SelectMany(k=>k.Steps).Any(op=>op.Kind=="hold"||op.Kind=="ab9"||op.PressMs!=0||op.Optional))Format=2;
+                    p.Keys.SelectMany(k=>k.Steps).Any(op=>op.Kind=="hold"||op.Kind=="ab9"||op.PressMs!=0||op.Optional))Format=Math.Max(Format,2);
             }
         }
         static int CheckIcon(string data,Sheet page,KeyDef key)
@@ -318,7 +349,12 @@ namespace Vovania.Deck
         [DataMember(Name="pressMs",Order=4,EmitDefaultValue=false)] public int PressMs=0;
         [DataMember(Name="skipMissing",Order=5,EmitDefaultValue=false)] public bool Optional=false;
         [DataMember(Name="suggestedExe",Order=6,EmitDefaultValue=false)] public string SuggestedExe=null;
-        internal int PulseMs=>PressMs==0?70:PressMs;
+        [DataMember(Name="holdWhilePressed",Order=7,EmitDefaultValue=false)] public bool HoldWhilePressed=false;
+        internal int PulseMs=>HoldWhilePressed?0:PressMs==0?70:PressMs;
+        internal bool TimedHold=>Kind=="keys"&&PulseMs>KeyTiming.TapMax;
+        internal bool LongPress=>HoldWhilePressed||TimedHold;
+        internal string Timing=>HoldWhilePressed?"Hold while pressed":
+            TimedHold?"Timed hold · "+PulseMs+" ms":PulseMs+" ms";
         internal Op Copy()=>(Op)MemberwiseClone();
         internal static string FileName(string value)
         {
@@ -338,7 +374,8 @@ namespace Vovania.Deck
         internal string Title(Layout l)
         {
             switch(Kind){
-                case "keys":return String.IsNullOrEmpty(Value)?"Keyboard shortcut":Value;
+                case "keys":return String.IsNullOrEmpty(Value)?"Keyboard shortcut":
+                    LongPress||PulseMs==KeyTiming.Fast?Value+" · "+Timing:Value;
                 case "wait":return Value+" ms";
                 case "app":return IsHub?"SimHub · already running":NeedsLocation?"Locate "+ProgramName:String.IsNullOrEmpty(Value)?"Choose an app":FileName(Value);
                 case "page":case "once":return (Kind=="page"?"→ ":"↪ ")+(l.Find(Value)?.Name??"Choose a page");

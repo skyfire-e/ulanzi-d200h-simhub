@@ -28,10 +28,11 @@ namespace Vovania.Deck
                     if(now-empty>MaxReadGapMs&&!gap){
                         gap=true;
                         state.InputGaps++;state.Ready=state.TestReady=false;state.Mask=0;testDown=0;
-                        ResetInputs();
+                        AbortHolds("USB input paused.");ResetInputs();
                         state.Link="USB input paused. Clearing buffered button events…";
                         state.Result="Input gap. Pending holds cancelled.";
                     }
+                    Interlocked.Exchange(ref lastReadAt,now);
                     // Continue tracking physical up/down pairs while inhibited.
                     // A button held through an update requires a real release.
                     if(report!=null){

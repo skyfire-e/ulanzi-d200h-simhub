@@ -35,7 +35,7 @@ internal static class InspectRelease
             Check(plugin==(cor.EntryPointTokenOrRelativeVirtualAddress==0),"entrypoint");
             var allowed=new HashSet<string>{"mscorlib","PresentationFramework","PresentationCore","WindowsBase","System.Xaml"};
             if(plugin)allowed.Add("SimHub.Plugins");
-            Check(meta.GetAssemblyDefinition().Version==new Version(1,2,5,0),"release number");
+            Check(meta.GetAssemblyDefinition().Version==new Version(1,2,6,0),"release number");
             foreach(var r in meta.AssemblyReferences){
                 var asm=meta.GetAssemblyReference(r);string n=meta.GetString(asm.Name);
                 Check(allowed.Contains(n)||n=="System"||n.StartsWith("System."),"unexpected dependency: "+n);

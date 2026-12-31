@@ -14,31 +14,66 @@ namespace Vovania.Deck
         readonly Queue<Work> taps=new Queue<Work>(),hubCalls=new Queue<Work>();
         Thread hubWorker;
         readonly HashSet<Work> active=new HashSet<Work>();
-        Work returning;
+        Work returning,longShortcut;
+        long lastReadAt;
+        bool ReaderHealthy()=>elapsed.ElapsedMilliseconds-Interlocked.Read(ref lastReadAt)<=MaxReadGapMs;
+        void EndShortcut(int slot){
+            var job=longShortcut;
+            if(job?.Hold?.Physical!=true||job.Slot!=slot)return;
+            job.Hold.Up.Set();
+            longShortcut=null;
+        }
+        void RepeatedDown(int slot,long now){
+            var job=longShortcut;
+            if(job?.Hold?.Physical!=true||job.Slot!=slot)return;
+            if(now-job.LastDown>MaxReadGapMs){
+                // If up was lost, do not join two presses into one long hold.
+                job.Reason="Repeated press without a release.";
+                job.Source.Cancel();longShortcut=null;
+            }else job.LastDown=now;
+        }
+        void AbortHolds(string reason){
+            foreach(var job in active)if(job.Hold!=null){
+                job.Reason=reason;job.Source.Cancel();
+            }
+            longShortcut=null;
+        }
+        void Finish(Work job){
+            if(returning==job)returning=null;
+            if(longShortcut==job)longShortcut=null;
+            active.Remove(job);
+            state.Pending=active.Count;
+            job.Hold?.Dispose();
+            job.Source.Dispose();
+        }
         sealed class ExpiredTap : Exception {}
         sealed class Work
         {
             internal Request Origin;
             internal int Slot;
             internal KeyDef Key;
+            internal KeyboardHold Hold;
+            internal string Reason;
             internal bool Quick,Launcher,Submitted,SentKeys,PulseInterrupted;
             internal IntPtr? Focus;
-            internal long Earliest;
+            internal long Earliest,LastDown;
             internal readonly CancellationTokenSource Source=new CancellationTokenSource();
         }
 
         // All changes to the queue and work set take place under sync. These
         // tokens only have private cancellation waiters, no host callbacks.
-        void CancelWork(bool pageChange=false,Work except=null){
+        void CancelWork(bool pageChange=false,Work except=null,string reason=null){
             returning=null;
             foreach(var job in active){
                 if(job==except)continue;
                 // Keep a captured shortcut or AB9 selection when the user
                 // taps Back immediately. Both are still subject to expiry.
                 // Arbitrary SimHub actions can navigate, so cancel pending ones.
-                if(pageChange&&(job.Launcher||job.Quick&&(job.Submitted||
+                if(pageChange&&(job.Launcher||job.Quick&&!job.Key.Steps[0].LongPress&&(job.Submitted||
                     job.Key.Steps[0].Kind=="keys"||job.Key.Steps[0].Kind=="ab9")))continue;
+                if(job.Hold!=null&&job.Reason==null)job.Reason=pageChange?"Page changed.":reason;
                 job.Source.Cancel();
+                if(longShortcut==job)longShortcut=null;
             }
             DiscardCancelled(taps);
             DiscardCancelled(hubCalls);
@@ -48,8 +83,7 @@ namespace Vovania.Deck
             for(int i=queue.Count;i>0;i--){
                 var job=queue.Dequeue();
                 if(!job.Source.IsCancellationRequested){queue.Enqueue(job);continue;}
-                active.Remove(job);RecordCancellation(job);
-                job.Source.Dispose();
+                RecordCancellation(job);Finish(job);
             }
             state.Pending=active.Count;
         }
@@ -78,6 +112,11 @@ namespace Vovania.Deck
                 return;
             }
             bool quick=single&&(first.Kind=="keys"||first.Kind=="hub"||first.Kind=="input"||first.Kind=="ab9");
+            // Never replay another shortcut seconds later, or combine a new
+            // key with the modifiers that an exit/tow button still owns.
+            if(longShortcut!=null&&key.Steps.Any(s=>s.Kind=="keys")){
+                Skip(slot,"another keyboard shortcut is being held");return;
+            }
             var queue=first.Kind=="keys"?taps:hubCalls;
             if(quick && queue.Count>=QuickLimit){Skip(slot,"command queue is full");return;}
             if(!quick && active.Any(x=>x.Key==key&&!x.Source.IsCancellationRequested)){
@@ -90,6 +129,11 @@ namespace Vovania.Deck
             }
             var job=new Work{Origin=origin,Slot=slot,Key=key,Focus=focus,Quick=quick,Earliest=earliest,
                 Launcher=key.Steps.All(s=>s.Kind=="app"||s.Kind=="wait")};
+            if(key.Steps.Any(s=>s.LongPress)){
+                job.Hold=new KeyboardHold(ReaderHealthy,first.HoldWhilePressed);
+                job.LastDown=elapsed.ElapsedMilliseconds;
+            }
+            if(single&&first.LongPress)longShortcut=job;
             // Move clears this reservation on an actual page change. A
             // no-op navigation step must still consume the single action.
             if(once)returning=job;
@@ -132,10 +176,12 @@ namespace Vovania.Deck
             state.Cancelled++;
             if(job.SentKeys){
                 state.CancelledAfterKeys++;
-                state.KeyNotice=Caption(job.Slot)+" · cancelled after Windows accepted input. Check the game before retrying.";
+                state.KeyNotice=Caption(job.Slot)+" · cancelled after Windows accepted input. "+
+                    (job.Reason==null?"":job.Reason+" ")+"Check the game before retrying.";
                 state.Result=state.KeyNotice;
             }else if(job.Key.Steps.Any(s=>s.Kind=="keys")){
                 state.CancelledBeforeKeys++;
+                if(job.Reason!=null)state.Result=Caption(job.Slot)+" · skipped. "+job.Reason;
             }
         }
         void Execute(Work job){
@@ -174,7 +220,7 @@ namespace Vovania.Deck
                         pointer=state.Screen;
                     }
                 },token,job.Focus,origin.Page.OnlyIn,delivery=>RecordKeys(job,delivery),Submit,name=>PulseInput(name,Submit),
-                    ms=>{CheckAge();allowance+=ms;});
+                    ms=>{CheckAge();allowance+=ms;},job.Hold);
                 lock(sync){
                     // A skipped optional step must not cause a stale return
                     // from a one-action page.
@@ -193,17 +239,18 @@ namespace Vovania.Deck
                     if(returning==job)Move(origin,new Op{Kind="back"},job);
                 }
             }catch(ExpiredTap){lock(sync)Skip(job.Slot,"expired before dispatch");}
-            catch(OperationCanceledException){lock(sync)RecordCancellation(job);}
+            catch(OperationCanceledException e){
+                lock(sync){
+                    if(e is HoldInterrupted)job.Reason=e.Message;
+                    RecordCancellation(job);
+                }
+            }
             catch(Exception e){
                 if(job.PulseInterrupted)lock(sync)RecordCancellation(job);
                 Failed(job.Slot,e.Message);
             }
             finally{
-                lock(sync){
-                    active.Remove(job);state.Pending=active.Count;
-                    if(returning==job)returning=null;
-                    job.Source.Dispose();
-                }
+                lock(sync)Finish(job);
             }
         }
     }

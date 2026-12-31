@@ -98,7 +98,7 @@ internal static class Regression122
                 Check(panel.presses==2&&engine.Snapshot().Skipped==i,"a no-op page step cannot authorize a late shortcut");
             }
             panel.beforeSend=null;
-            panel.Tap(5);Until(()=>engine.Ready&&engine.PageName==l.Pages[1].Name,"one-shot page");
+            panel.Tap(5);Until(()=>ReadyOn(engine,l.Pages[1]),"one-shot page");
             panel.missing=@"C:\Test\optional.exe";panel.beforeFile=()=>Thread.Sleep(590);
             panel.Tap(0);
             Until(()=>engine.Snapshot().Presses==7&&engine.Snapshot().Pending==0,"long optional preflight");

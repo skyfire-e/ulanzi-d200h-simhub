@@ -38,6 +38,10 @@ for number,page in enumerate(doc["pages"],1):
                 s=steps[0]
                 if s["kind"]=="keys":
                     item["hint"]=s["value"]
+                    if s.get("holdWhilePressed"):
+                        item["timing"]="Hold while pressed · release the button to let go"
+                    elif s.get("pressMs")==20:
+                        item["timing"]="Fast tap · 20 ms down, 10 ms gap"
                     if number==3:
                         assert s["value"]=="Shift+F"+str(index+1)
                         item["gearbox"]=gearbox[index]

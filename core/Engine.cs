@@ -136,7 +136,7 @@ namespace Vovania.Deck
             var doc=layout.Copy();
             lock(sync){
                 if(closed)return;
-                CancelWork();ResetInputs();history.Clear();once=false;
+                CancelWork(reason:"Layout changed.");ResetInputs();history.Clear();once=false;
                 loadedRevision=revision;
                 state.Last="";state.Fault="";state.Result="";
                 Screen(doc,doc.Find(pageId)??doc.Find(doc.Home));
@@ -163,7 +163,7 @@ namespace Vovania.Deck
             lock(sync){
                 if(closed||state.Test==active)return;
                 long generation=Interlocked.Increment(ref testGeneration);
-                CancelWork();ResetInputs();state.Test=active;state.Mask=0;
+                CancelWork(reason:"Test mode changed.");ResetInputs();state.Test=active;state.Mask=0;
                 testDown=0;state.TestReady=false;
                 if(active)state.Tested=0;
                 state.Last=active?"Testing buttons without running actions":"";
@@ -189,7 +189,7 @@ namespace Vovania.Deck
             lock(sync){
                 var doc=state.Screen?.Document;var page=doc?.Find(id);
                 if(page==null||closed)return;
-                CancelWork();ResetInputs();history.Clear();once=false;Screen(doc,page);
+                CancelWork(reason:"Page reloaded.");ResetInputs();history.Clear();once=false;Screen(doc,page);
             }
         }
         internal void Shift(int direction){
@@ -241,7 +241,7 @@ namespace Vovania.Deck
                             }else Accept(displayed,slot,displayed.Page.Keys[slot],pending.Focus,earliest);
                         }
                     }
-                    ReleaseInputs(slot);return;
+                    EndShortcut(slot);ReleaseInputs(slot);return;
                 }
                 state.Presses++;state.LastKey=slot+1;state.LastPress=DateTime.UtcNow;
                 state.LastPressPage=displayed?.Page.Id??"";
@@ -297,7 +297,7 @@ namespace Vovania.Deck
                     catch(Exception ex){message=ex.Message;}
                     finally{
                         lock(sync){
-                            CancelWork();ResetInputs();state.Connected=false;
+                            CancelWork(reason:"Panel disconnected.");ResetInputs();state.Connected=false;
                             testDown=state.UsbDown=state.Mask=0;state.Ready=state.TestReady=false;painted=null;Monitor.PulseAll(sync);
                             state.Link=closed?"Plugin stopped":Files.Clip(message,440);
                         }
@@ -332,13 +332,14 @@ namespace Vovania.Deck
                         // We cannot identify which key might have been released.
                         // Fail closed but keep USB deduplication until a valid up.
                         for(int i=0;i<guarded.Length;i++)CancelGuard(i,"invalid USB report. Hold cancelled");
-                        testDown=state.Mask=0;ResetInputs();
+                        testDown=state.Mask=0;AbortHolds("Invalid button report.");ResetInputs();
                         if(state.Test)state.Last="Unrecognized key report. Copy the diagnostics summary.";
                     }
                 }
                 if(e==null){state.Invalid++;return;}
                 if(down[e.Slot]==e.Down){
                     state.Duplicates++;
+                    if(e.Down)RepeatedDown(e.Slot,latest);
                     // An immediate echo is common. A much later down could
                     // instead be a second tap with the first up missing.
                     if(e.Down&&e.Slot<guarded.Length&&guarded[e.Slot]!=null){
@@ -406,7 +407,7 @@ namespace Vovania.Deck
         void Disarm(){
             lock(sync){
                 state.Connected=false;state.Ready=state.TestReady=false;painted=null;state.Mask=0;
-                CancelWork();ResetInputs();Monitor.PulseAll(sync);
+                CancelWork(reason:"USB session ended.");ResetInputs();Monitor.PulseAll(sync);
             }
         }
         void WriteDisplay(IPanel panel,CancellationToken token){
@@ -487,7 +488,7 @@ namespace Vovania.Deck
         public void Dispose(){
             lock(sync){
                 if(closed)return;
-                closed=true;inputWatch?.Dispose();CancelWork();ResetInputs();RetryReleases();
+                closed=true;inputWatch?.Dispose();CancelWork(reason:"Plugin stopped.");ResetInputs();RetryReleases();
                 AssistReleases(true);stop.Cancel();Monitor.PulseAll(sync);
                 state.Ready=false;state.Mask=0;
             }

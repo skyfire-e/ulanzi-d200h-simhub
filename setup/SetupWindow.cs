@@ -42,7 +42,7 @@ namespace Vovania.Deck
         List<Problem> issues=new List<Problem>();
         internal SetupWindow(string initial){
             this.initial=initial;
-            Title="D200H for SimHub Setup 1.2.5 · "+Files.Edition;
+            Title="D200H for SimHub Setup 1.2.6 · "+Files.Edition;
             FontFamily=Face;FontSize=14;Background=Ui.Base;Foreground=Ui.Title;
             WindowStartupLocation=WindowStartupLocation.CenterScreen;UseLayoutRounding=true;
             Width=Math.Min(1100,SystemParameters.WorkArea.Width-36);Height=Math.Min(874,SystemParameters.WorkArea.Height-42);
@@ -268,7 +268,7 @@ namespace Vovania.Deck
                 if(!File.Exists(file))throw new FileNotFoundException("Could not find "+Op.FileName(file)+". Choose the file.");
             }
             public IntPtr Foreground(){throw new NotSupportedException();}
-            public void Send(List<Stroke> keys,int milliseconds,IntPtr foreground,string onlyIn,System.Threading.CancellationToken cancel,Action beforeDown,KeyDelivery delivery){throw new NotSupportedException();}
+            public void Send(List<Stroke> keys,int milliseconds,IntPtr foreground,string onlyIn,System.Threading.CancellationToken cancel,Action beforeDown,KeyDelivery delivery,KeyboardHold hold){throw new NotSupportedException();}
             public void Open(string exe,string args,Action beforeStart){throw new NotSupportedException();}
             public void Link(string url,Action beforeStart){throw new NotSupportedException();}
             public void HubAction(string name){throw new NotSupportedException();}

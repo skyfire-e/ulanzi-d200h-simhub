@@ -37,6 +37,7 @@ namespace Vovania.Deck
                 var k=page.Keys[i];
                 if(k.Icon!=template.Value.Keys[i].Icon||k.Steps.Count!=1)return null;
                 var step=k.Steps[0];
+                if(step.HoldWhilePressed)return null;
                 bool azom=step.Kind=="ab9"&&step.Value==Modes[i].Id;
                 if(!azom&&(step.Kind!="keys"||step.Value!=Shortcut(i)))return null;
                 if(direct.HasValue&&direct!=azom)return null;

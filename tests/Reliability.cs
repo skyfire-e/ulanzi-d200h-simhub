@@ -175,7 +175,7 @@ internal static class Reliability
             Check(engine.Snapshot().InputGaps==1,"one observed read gap");
             Check(panel.events.IsEmpty&&engine.PageName==l.Pages[0].Name,
                 "discard a short hold, stale tap and navigation buffered during reader pause");
-            panel.Tap(4);Until(()=>panel.presses==1&&panel.events.Contains("up4"),"fresh input after gap");
+            panel.Tap(5);Until(()=>panel.presses==1&&panel.events.Contains("up5"),"fresh input after gap");
         }
     }
     static void FinalWidget(Layout source){

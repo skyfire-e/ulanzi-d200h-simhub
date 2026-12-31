@@ -109,14 +109,14 @@ internal static class Regression123
             Until(()=>engine.Snapshot().InputDown==1&&panel.foregroundQueries==1,"defer Home while holding the radio");
             panel.Tap(9);panel.queue.Add(PacketTests.Key(0,false));
             Until(()=>panel.written>=2&&engine.Snapshot().InputUp==1,"manually select the gearbox and release radio",3500);
-            Until(()=>engine.Ready&&engine.PageName==l.Pages[2].Name,"gearbox shown");
+            Until(()=>ReadyOn(engine,l.Pages[2]),"gearbox shown");
             Thread.Sleep(520);
-            Check(engine.Ready&&engine.PageName==l.Pages[2].Name&&panel.foregroundQueries==1,
+            Check(ReadyOn(engine,l.Pages[2])&&panel.foregroundQueries==1,
                 "pending foreground link must not override a manual page selection");
             panel.appName="elsewhere.exe";panel.foregroundId=2;
             Until(()=>panel.foregroundQueries==2,"exit to an unlinked window");
             panel.appName="example.exe";panel.foregroundId=3;
-            Until(()=>engine.Ready&&engine.PageName==l.Pages[0].Name,"actual re-entry restores linked page",3500);
+            Until(()=>ReadyOn(engine,l.Pages[0]),"actual re-entry restores linked page",3500);
         }
     }
     static void OneAction(Layout source){
@@ -130,13 +130,13 @@ internal static class Regression123
         var panel=new Simulator();
         using(var engine=new Engine(panel,l)){
             engine.Start();Until(()=>engine.Ready,"one-action ready");
-            panel.Tap(9);Until(()=>engine.Ready&&engine.PageName==gears.Name,"one-action panel",3500);
+            panel.Tap(9);Until(()=>ReadyOn(engine,gears),"one-action panel",3500);
             panel.Tap(0);panel.Tap(1);
             Until(()=>engine.Snapshot().Pending==0&&engine.Snapshot().Presses==3,"one-action macro completed");
             Check(panel.presses==1&&engine.Snapshot().Skipped==1&&engine.PageName==l.Pages[0].Name,
                 "no-op navigation still reserves one action and returns home");
             Until(()=>engine.Ready,"one-action return painted",3500);
-            panel.Tap(9);Until(()=>engine.Ready&&engine.PageName==gears.Name,"one-action panel again",3500);
+            panel.Tap(9);Until(()=>ReadyOn(engine,gears),"one-action panel again",3500);
             panel.Tap(2);Until(()=>panel.presses==2&&engine.Snapshot().Pending==0,"macro with actual navigation");
             Check(engine.PageName==l.Pages[1].Name,"real destination takes precedence over automatic return");
         }

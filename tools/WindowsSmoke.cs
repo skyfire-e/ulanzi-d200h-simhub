@@ -24,7 +24,7 @@ internal static class WindowsSmoke
         public IntPtr Foreground(){throw new InvalidOperationException();}
         public string ForegroundApp(IntPtr window){throw new InvalidOperationException();}
         public object HubProperty(string name){throw new InvalidOperationException();}
-        public void Send(List<Stroke> k,int milliseconds,IntPtr foreground,string onlyIn,CancellationToken cancel,Action beforeDown,KeyDelivery delivery){throw new InvalidOperationException();}
+        public void Send(List<Stroke> k,int milliseconds,IntPtr foreground,string onlyIn,CancellationToken cancel,Action beforeDown,KeyDelivery delivery,KeyboardHold hold){throw new InvalidOperationException();}
         public void Link(string url,Action beforeStart){throw new InvalidOperationException();}
         public void HubAction(string n){throw new InvalidOperationException();}
         public void HubInput(string n){throw new InvalidOperationException();}
@@ -185,6 +185,18 @@ internal static class WindowsSmoke
         var draft=(Layout)Field(editor,"doc");
         Check(status.Text.Contains("differs from")||status.Text.Contains("file is missing"),"revert keeps the live revision");
         bool Says(string part)=>Tree<TextBlock>(inspector).Any(x=>x.Visibility==Visibility.Visible&&x.Text.Contains(part));
+        Call(editor,"PickKey",4);
+        var exit=draft.Pages[0].Keys[4].Steps.Single();
+        Check(exit.HoldWhilePressed&&Says("Press mode")&&Says("Release to stop")&&!Says("Key press duration"),
+            "exit has a physical hold without timer");
+        Call(editor,"SetTiming",exit,false,1500);
+        Check(!exit.HoldWhilePressed&&exit.TimedHold&&Says("full duration")&&Says("Key press duration"),"timed hold in editor");
+        Call(editor,"SetTiming",exit,false,70);
+        Check(!exit.LongPress&&exit.PulseMs==70&&Says("Key press duration"),"switch back to tap");
+        Call(editor,"SetTiming",exit,true,0);
+        Check(exit.HoldWhilePressed&&exit.PressMs==0&&!Says("Key press duration"),"restore physical hold");
+        Call(editor,"PickKey",12);
+        Check(Says("Fast tap")&&Says("10 ms gap"),"Sorry is a fast tap");
         Call(editor,"PickKey",2);
         Call(editor,"ShortcutTarget","test-game.exe");
         Check(Says("Only active in test-game.exe"),"shortcut target hint");

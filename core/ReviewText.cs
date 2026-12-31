@@ -31,8 +31,8 @@ namespace Vovania.Deck
                         else if(op.Optional)result.Append("   ·   skip if missing");
                     }else if(op.Kind=="url")result.Append(op.Value);
                     else if(op.Kind=="keys"){
-                        result.Append("Keys  ").Append(op.Value).Append("   ·   ").Append(op.PulseMs)
-                            .Append(" ms   ·   ").Append(string.IsNullOrEmpty(p.OnlyIn)?"Active window":p.OnlyIn);
+                        result.Append("Keys  ").Append(op.Value).Append("   ·   ").Append(op.Timing)
+                            .Append("   ·   ").Append(string.IsNullOrEmpty(p.OnlyIn)?"Active window":p.OnlyIn);
                     }else result.Append(op.Title(l));
                     result.AppendLine();
                 }

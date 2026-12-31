@@ -80,9 +80,9 @@ namespace Vovania.Deck
                 return null;
             }
         }
-        public void Send(List<Stroke> chord,int milliseconds,IntPtr foreground,string onlyIn,CancellationToken cancel,Action beforeDown,KeyDelivery delivery)
+        public void Send(List<Stroke> chord,int milliseconds,IntPtr foreground,string onlyIn,CancellationToken cancel,Action beforeDown,KeyDelivery delivery,KeyboardHold hold)
         {
-            keyboard.Send(chord,milliseconds,foreground,onlyIn,cancel,beforeDown,delivery);
+            keyboard.Send(chord,milliseconds,foreground,onlyIn,cancel,beforeDown,delivery,hold);
         }
         sealed class KeyboardDriver : KeyboardOutput<NativeInput>
         {
