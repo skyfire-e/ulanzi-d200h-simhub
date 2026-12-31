@@ -147,6 +147,7 @@ namespace Vovania.Deck
             if(replace && Current.Steps[step].Kind==kind)return;
             var op=new Op{Kind=kind};
             switch(kind){
+                case "keys":op.PressMs=KeyTiming.Fast;break;
                 case "wait":op.Value="200";break;
                 case "ab9":op.Value="";break;
                 case "page":case "once":op.Value=doc.Pages.FirstOrDefault(p=>p!=selected)?.Id??doc.Home;break;
@@ -170,7 +171,7 @@ namespace Vovania.Deck
             KeyChanged();
         }
         IEnumerable<KeyValuePair<string,Action>> PressModes(Op op){
-            yield return Choice("Tap",()=>{if(op.LongPress)SetTiming(op,false,70);});
+            yield return Choice("Tap",()=>{if(op.LongPress)SetTiming(op,false,KeyTiming.Fast);});
             if(Current.Steps.Count==1)
                 yield return Choice("Hold while pressed",()=>{if(!op.HoldWhilePressed)SetTiming(op,true,0);});
             yield return Choice("Timed hold",()=>{if(!op.TimedHold)SetTiming(op,false,1500);});
@@ -182,7 +183,7 @@ namespace Vovania.Deck
                 var choices=op.TimedHold?new[]{750,1000,1500,2000,2500,3000,3500,4000,4500,5000}:
                     new[]{20,30,40,50,70,100,150,200,300,500};
                 var duration=Dropdown(op.PulseMs+" ms",()=>choices.Select(ms=>
-                    Choice(ms+" ms"+(ms==70?" · Default":ms==20?" · Fast":""),()=>SetTiming(op,false,ms))));
+                    Choice(ms+" ms"+(ms==KeyTiming.Fast?" · Default":""),()=>SetTiming(op,false,ms))));
                 group.Children.Add(Stack(Section("Key press duration"),duration));
             }
             inspect.Children.Add(group);

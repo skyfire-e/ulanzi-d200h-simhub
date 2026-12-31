@@ -28,7 +28,7 @@ internal static class EditionTests
             "preset paths must match the selected edition");
         Check(Files.IsPersonal||apps.Count(x=>x.NeedsLocation)==5,"one game and four launch targets require locations");
         var review=ReviewText.Describe(doc);
-        Check(review.Contains("Shift+F10")&&review.Contains("Ctrl+Alt+T")&&review.Contains("70 ms")&&
+        Check(review.Contains("Shift+F10")&&review.Contains("Ctrl+Alt+T")&&review.Contains("20 ms")&&!review.Contains("70 ms")&&
             !ReviewText.Describe(doc,false).Contains("Shift+F10"),"show keyboard-only actions when importing a layout");
         doc.Pages[2].OnlyIn="race.exe";doc.Pages[2].Keys[0].Confirm=true;
         doc.PublishInputs=true;

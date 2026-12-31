@@ -41,7 +41,8 @@ internal static class Tests
                     Check(k.Steps.Count==r.Steps.Count,"steps"+info);
                     for(int t=0;t<k.Steps.Count;t++){
                         var x=k.Steps[t];var y=r.Steps[t];
-                        Check(x.Kind==y.Kind && x.Value==y.Value && x.Args==y.Args && x.Badge==y.Badge,"action "+t+info);
+                        Check(x.Kind==y.Kind && x.Value==y.Value && x.Args==y.Args && x.Badge==y.Badge&&
+                            x.PressMs==y.PressMs&&x.HoldWhilePressed==y.HoldWhilePressed,"action "+t+info);
                     }
                 }
             }

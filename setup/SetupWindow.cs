@@ -42,7 +42,7 @@ namespace Vovania.Deck
         List<Problem> issues=new List<Problem>();
         internal SetupWindow(string initial){
             this.initial=initial;
-            Title="D200H for SimHub Setup 1.2.6 · "+Files.Edition;
+            Title="D200H for SimHub Setup 1.2.7 · "+Files.Edition;
             FontFamily=Face;FontSize=14;Background=Ui.Base;Foreground=Ui.Title;
             WindowStartupLocation=WindowStartupLocation.CenterScreen;UseLayoutRounding=true;
             Width=Math.Min(1100,SystemParameters.WorkArea.Width-36);Height=Math.Min(874,SystemParameters.WorkArea.Height-42);

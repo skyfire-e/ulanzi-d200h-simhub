@@ -167,7 +167,7 @@ internal static class RacingTests
             foreach(int i in new[]{0,0,1,2,0})panel.Tap(i);
             Until(()=>panel.presses==5,"rapid Shift+F1, F1, F2, F3, F1");
             Check(panel.events.SequenceEqual(new[]{"chord:16+112","chord:16+112","chord:16+113","chord:16+114","chord:16+112"}),"exact tap order and empty slots");
-            Check(panel.durations.SequenceEqual(new[]{110,110,70,70,110})&&panel.targets.All(x=>x=="game.exe"),"per-key timing and page foreground");
+            Check(panel.durations.SequenceEqual(new[]{110,110,20,20,110})&&panel.targets.All(x=>x=="game.exe"),"per-key timing and page foreground");
             for(int i=3;i<10;i++){panel.Tap(i);int target=i+3;Until(()=>panel.presses==target,"gear "+i);}
             Check(panel.starts.Skip(5).SequenceEqual(Enumerable.Range(115,7)),"all ten gearbox modes");
             panel.Tap(4);panel.Tap(10);

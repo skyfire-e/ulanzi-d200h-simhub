@@ -50,6 +50,7 @@ namespace Vovania.Deck
             for(int i=0;i<Modes.Length;i++){
                 var step=page.Keys[i].Steps[0];
                 step.Kind=direct?"ab9":"keys";step.Value=direct?Modes[i].Id:Shortcut(i);
+                if(!direct&&step.PressMs==0)step.PressMs=KeyTiming.Fast;
             }
         }
         static bool Online(IBackend host){

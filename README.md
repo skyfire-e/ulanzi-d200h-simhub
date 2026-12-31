@@ -1,6 +1,6 @@
-# D200H for SimHub · 1.2.6 Public
+# D200H for SimHub · 1.2.7 Public
 
-[Download the Windows installer](https://github.com/skyfire-e/ulanzi-d200h-simhub/releases/download/v1.2.6/D200H-SimHub-Setup-1.2.6-Public.exe) · [Release files and checksums](https://github.com/skyfire-e/ulanzi-d200h-simhub/releases/tag/v1.2.6) · [Racing setup and diagnostics](docs/RACING.md)
+[Download the Windows installer](https://github.com/skyfire-e/ulanzi-d200h-simhub/releases/download/v1.2.7/D200H-SimHub-Setup-1.2.7-Public.exe) · [Release files and checksums](https://github.com/skyfire-e/ulanzi-d200h-simhub/releases/tag/v1.2.7) · [Racing setup and diagnostics](docs/RACING.md)
 
 A SimHub plugin for Ulanzi D200H on Windows 11 x64. SimHub manages the panel directly while it runs, including when minimized. Setup closes after installation. The plugin loads your layout from `Documents\SimHub\D200H.json` and sends its home page to the panel on start.
 
@@ -23,18 +23,20 @@ Existing installations retain their saved layout when **Current plugin layout** 
 
 Run Setup with **Current plugin layout** selected. An update without layout edits leaves both the current JSON and its previous copy intact. Setup will not clear local paths that you have already saved.
 
-### Keyboard changes in 1.2.6
+### Keyboard changes in 1.2.7
 
-On the original Vovania Home page, two buttons now have specific timings.
+All 31 regular Vovania shortcuts now use **Tap · 20 ms**, including Thank you, Sorry and the ten gearbox shortcuts. The plugin leaves a 10 ms gap between consecutive fast taps. Each tap requires a new physical press.
 
 | Button | Shortcut | Press mode |
 | --- | --- | --- |
-| 5 · upper right | `Alt+Ctrl+U` | **Hold while pressed**. Hold for the game's exit or tow action. Lift your finger to release. |
-| 13 · Sorry | `Ctrl+Alt+M` | **Tap · 20 ms**. Each new press needs a physical release. The requested gap is 10 ms after a fast tap. |
+| Home 5 · upper right | `Alt+Ctrl+U` | **Hold while pressed**. Hold for the game's exit or tow action. Lift your finger to release. |
+| Home 12 · Thank you | `Alt+Ctrl+N` | **Tap · 20 ms** |
+| Home 13 · Sorry | `Ctrl+Alt+M` | **Tap · 20 ms** |
+| Gearbox 1–10 | `Shift+F1` through `Shift+F10` | **Tap · 20 ms** in keyboard mode |
 
-The other 30 shortcuts keep their 70 ms default. These are the layout's existing bindings. Check them against your own controls in the game. This update does not edit game settings.
+On older layouts, Setup and the plugin apply 20 ms to single keyboard taps on the three original Vovania pages, including previously edited tap durations. Home button 5 keeps its existing mode. The untouched original exit shortcut from versions before 1.2.6 still upgrades to **Hold while pressed**. Long holds, multi-step macros, navigation and application launches keep their behavior.
 
-For a matching older Vovania profile, Setup and the plugin apply each change in memory. An explicit duration, different shortcut, custom image, label, confirmation or multi-step action keeps your choice. After saving, a return to Tap will stick. The installer shows the assignments before you confirm. On a customized profile select the key, choose **Keyboard shortcut → Press mode**, then **Save and show**.
+New keyboard actions start at 20 ms. To change one button, select **Keyboard shortcut → Press mode → Tap**, choose **Key press duration**, then **Save and show**. The saved duration survives restarts. Check the bindings in the game. This update leaves your in-game settings alone.
 
 Check the exit binding while parked in a practice session. Release early to check cancellation, then hold until the game reacts. If fast taps are missed, try 40 or 70 ms. [Timing, conflicts and recovery](docs/RACING.md#keyboard-timing-and-cancellation)
 
@@ -46,7 +48,7 @@ Setup asks before you switch layouts or close with unsaved app locations. Choose
 
 The installer, editor and Diagnostics identify the edition. When installing or importing a layout, the review also lists keyboard-only buttons, their targets and key durations. Check these assignments before approving an unfamiliar profile.
 
-The plugin checks physical keys immediately before sending a shortcut. Ordinary racing shortcuts keep the original timing. When a job is interrupted after Windows accepts input, check the actual state in your game before pressing again. The panel never repeats a shortcut automatically. **Check layout** clears the notice. Session counters remain available in **Diagnostics**.
+The plugin checks physical keys immediately before sending a shortcut. When a job is interrupted after Windows accepts input, check the actual state in your game before pressing again. The panel never repeats a shortcut automatically. **Check layout** clears the notice. Session counters remain available in **Diagnostics**.
 
 The plugin measures a guarded press from the most recent USB down report. A macro can expire before its first action if the PC stalls. Intentional delay steps still work. SimHub holds have a separate release path when another input stops responding. [See the timing rules and the limits of recovery](docs/RACING.md#timing-and-recovery).
 
@@ -56,7 +58,7 @@ If a custom macro opens an app or URL and then types keys, set **Send shortcuts 
 
 On a fresh Windows 11 x64 installation, install [SimHub](https://www.simhubdash.com/download-2/) first. The D200H installer contains the plugin and the Vovania layout. Ulanzi Studio and an old layout file are optional. If you have customized Vovania, use **Profile → Export JSON…** before reinstalling Windows and import that file in Setup to bring your own changes back.
 
-1. Copy `D200H-SimHub-Setup-1.2.6-Public.exe` to the PC. This file includes the plugin and the Vovania layout with its icons and actions. Export a fresh layout from Ulanzi Studio if you have changed it there. On a PC without SimHub, **Get SimHub from simhubdash.com** opens the official download page. Install SimHub, close it, then use **Find SimHub**.
+1. Copy `D200H-SimHub-Setup-1.2.7-Public.exe` to the PC. This file includes the plugin and the Vovania layout with its icons and actions. Export a fresh layout from Ulanzi Studio if you have changed it there. On a PC without SimHub, **Get SimHub from simhubdash.com** opens the official download page. Install SimHub, close it, then use **Find SimHub**.
 2. Exit SimHub, Ulanzi Studio and D200H Desk from the system tray. If OpenDeck controls the D200H, release the panel there.
 3. Double-click the installer under your Windows account. The executable is unsigned, so Windows may show a prompt. The source archive includes `CHECKSUMS.txt` to verify its SHA-256.
 4. Review the selected layout. For an update, Setup selects the saved plugin layout first and checks its backup if it cannot read the current file. On a clean system, Setup selects **Built-in Vovania**. To use a Studio profile, select it under **Choose layout**. Setup searches the Ulanzi folders in local and roaming AppData. Several junctions to the same folder produce one entry when Windows can identify the folder. Distinct profiles with the same name stay separate.

@@ -20,23 +20,33 @@ def verify_layout(edition, raw):
              for step in key.get("steps", [])]
     apps = [s for s in steps if s["kind"] == "app"]
     require(len(apps) == len(PROGRAMS), "Unexpected number of built-in applications")
-    require(preset["format"] == 3 and preset.get("racingKeysMigrated") is True,
+    require(preset["format"] == 3 and preset.get("racingKeysMigrated") is True
+            and preset.get("fastTapsMigrated") is True,
             "Check racing shortcut format")
     first = preset["pages"][0]
     require(first["id"] == "9NGutX_tJGkwURnK" and first["profile"] == "Vovania", "Check racing page")
-    timings = {4: ("Alt+Ctrl+U", "holdWhilePressed", True), 12: ("Ctrl+Alt+M", "pressMs", 20)}
-    for index, (chord, field, value) in timings.items():
-        key = first["keys"][index]
-        require(key["steps"] == [{"kind": "keys", "value": chord, field: value}]
-                and type(key["steps"][0][field]) is type(value) and not key.get("confirm"),
-                "Check racing shortcut timing")
+    exit_key = first["keys"][4]
+    require(exit_key["steps"] == [{"kind": "keys", "value": "Alt+Ctrl+U", "holdWhilePressed": True}]
+            and exit_key["steps"][0]["holdWhilePressed"] is True and not exit_key.get("confirm"),
+            "Check exit timing")
+    require(first["keys"][12]["steps"] == [{"kind": "keys", "value": "Ctrl+Alt+M", "pressMs": 20}],
+            "Check Sorry timing")
+    for page, count in zip(preset["pages"], (9, 12, 10), strict=True):
+        taps = [key for key in page["keys"] if key is not exit_key
+                and any(s["kind"] == "keys" for s in key.get("steps", []))]
+        require(len(taps) == count, "Check shortcut count")
+        for key in taps:
+            step = key["steps"][0]
+            require(len(key["steps"]) == 1 and not key.get("confirm")
+                    and set(step) == {"kind", "value", "pressMs"}
+                    and type(step["pressMs"]) is int and step["pressMs"] == 20,
+                    "Check fast tap timing")
     for step in steps:
         fields = {"kind", "value", "badge"}
         if step["kind"] == "app" and edition == "Public":
             fields.add("suggestedExe")
-        for index, (_, field, _) in timings.items():
-            if step is first["keys"][index]["steps"][0]:
-                fields.add(field)
+        if step["kind"] == "keys":
+            fields.add("holdWhilePressed" if step is exit_key["steps"][0] else "pressMs")
         require(step["kind"] in {"keys", "app", "wait", "page"} and set(step) <= fields,
                 "Check bundled actions and arguments")
     if edition == "Public":

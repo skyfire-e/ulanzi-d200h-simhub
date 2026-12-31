@@ -141,8 +141,8 @@ internal static class KeyboardTests
     }
     static void ModifierChanges(){
         var idle=new Probe();
-        idle.Tap("Shift+F1");
-        Check(idle.samples.Count==12&&idle.samples.Distinct().Count()==12&&idle.waits.SequenceEqual(new[]{70}),
+        idle.Tap("Shift+F1",20);
+        Check(idle.samples.Count==12&&idle.samples.Distinct().Count()==12&&idle.waits.SequenceEqual(new[]{20}),
             "no extra sampling or delay on a normal gearbox tap");
         var cleared=new Probe();cleared.physical.Add(160);
         cleared.prepare=()=>cleared.physical.Clear();

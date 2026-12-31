@@ -7,8 +7,8 @@ using System.Windows;
 
 [assembly: AssemblyTitle("D200H for SimHub Setup")]
 [assembly: AssemblyProduct("D200H for SimHub · "+Vovania.Deck.Files.Edition)]
-[assembly: AssemblyVersion("1.2.6.0")]
-[assembly: AssemblyFileVersion("1.2.6.0")]
+[assembly: AssemblyVersion("1.2.7.0")]
+[assembly: AssemblyFileVersion("1.2.7.0")]
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 
 namespace Vovania.Deck

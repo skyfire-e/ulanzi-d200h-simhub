@@ -58,9 +58,27 @@ class EditionTests(unittest.TestCase):
                     verify_layout("Public", self.raw())
                 step.clear()
                 step.update(before)
-        self.preset["pages"][2]["keys"][1]["steps"][0]["pressMs"] = 20
+        self.apps[0]["pressMs"] = 20
         with self.assertRaisesRegex(ValueError, "actions"):
             verify_layout("Public", self.raw())
+
+    def test_all_ordinary_shortcuts_use_fast_taps(self):
+        count = 0
+        for page in self.preset["pages"]:
+            for index, key in enumerate(page["keys"]):
+                for step in key.get("steps", []):
+                    if step["kind"] != "keys" or step.get("holdWhilePressed"):
+                        continue
+                    count += 1
+                    with self.subTest(page=page["name"], button=index + 1):
+                        self.assertEqual(step.pop("pressMs"), 20)
+                        with self.assertRaisesRegex(ValueError, "timing"):
+                            verify_layout("Public", self.raw())
+                        step["pressMs"] = 70
+                        with self.assertRaisesRegex(ValueError, "timing"):
+                            verify_layout("Public", self.raw())
+                        step["pressMs"] = 20
+        self.assertEqual(count, 31)
 
     def test_mixed_installers(self):
         a, b = b"preset-a", b"preset-b"

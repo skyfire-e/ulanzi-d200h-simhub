@@ -121,6 +121,7 @@ namespace Vovania.Deck
         [DataMember(Name="publishInputs",Order=7,EmitDefaultValue=false)] public bool PublishInputs=false;
         [DataMember(Name="namesMigrated",Order=8,EmitDefaultValue=false)] public bool NamesMigrated=true;
         [DataMember(Name="racingKeysMigrated",Order=9,EmitDefaultValue=false)] public bool RacingKeysMigrated=true;
+        [DataMember(Name="fastTapsMigrated",Order=10,EmitDefaultValue=false)] public bool FastTapsMigrated=true;
         internal Sheet Find(string id)=>Pages.FirstOrDefault(p=>p.Id==id);
         internal static Layout Preset()=>Read(Files.Resource("Vovania.json"));
         internal static Layout Open(string path)=>Read(Files.Read(path));
@@ -143,6 +144,7 @@ namespace Vovania.Deck
                 if(!doc.NamesMigrated)doc.MigrateNames();
                 doc.Normalize();
                 if(!doc.RacingKeysMigrated)doc.UpgradeRacingKeys();
+                if(!doc.FastTapsMigrated)doc.UpgradeFastTaps();
                 return doc;
             }
         }
@@ -173,9 +175,8 @@ namespace Vovania.Deck
             if(stats.WidePage==null)stats.WidePage=home.Id;
             if(gears.WidePage==null)gears.WidePage=home.Id;
         }
-        // Update only the two untouched buttons from the original profile.
-        // Old JSON has no migration marker. Once saved, a user's later choice
-        // (including the implicit 70 ms default) always takes precedence.
+        // Apply the original 1.2.6 upgrade first. It recognizes the exit
+        // shortcut by its original artwork, assignment and lack of a timer.
         static readonly Lazy<KeyDef[]> originalKeys=new Lazy<KeyDef[]>(()=>{
             var preset=Preset();
             return preset.Find("9NGutX_tJGkwURnK").Keys;
@@ -196,6 +197,27 @@ namespace Vovania.Deck
                 op.HoldWhilePressed=original.Steps[0].HoldWhilePressed;
                 op.PressMs=original.Steps[0].PressMs;
                 Format=3;
+            }
+        }
+
+        // Upgrade single taps on the three Vovania pages once. Preserve the
+        // exit button, holds and macro steps. Saving records the migration so
+        // a later duration selected in the editor survives the next load.
+        internal void UpgradeFastTaps()
+        {
+            FastTapsMigrated=true;
+            foreach(var page in Pages){
+                if(page.Profile!="Vovania"||(page.Id!="9NGutX_tJGkwURnK"&&
+                    page.Id!="R_QUB0T54bh9Lrn_"&&page.Id!=Gearbox.PageId))continue;
+                for(int i=0;i<page.Keys.Length;i++){
+                    if(page.Id=="9NGutX_tJGkwURnK"&&i==4)continue;
+                    var key=page.Keys[i];
+                    if(key.Steps.Count!=1)continue;
+                    var op=key.Steps[0];
+                    if(op.Kind!="keys"||op.LongPress||!KeyTiming.Valid(op.PulseMs))continue;
+                    op.PressMs=KeyTiming.Fast;
+                    Format=3;
+                }
             }
         }
 
@@ -350,6 +372,8 @@ namespace Vovania.Deck
         [DataMember(Name="skipMissing",Order=5,EmitDefaultValue=false)] public bool Optional=false;
         [DataMember(Name="suggestedExe",Order=6,EmitDefaultValue=false)] public string SuggestedExe=null;
         [DataMember(Name="holdWhilePressed",Order=7,EmitDefaultValue=false)] public bool HoldWhilePressed=false;
+        // Missing durations in existing macros and unrelated profiles retain
+        // their original meaning. New keyboard actions store the duration.
         internal int PulseMs=>HoldWhilePressed?0:PressMs==0?70:PressMs;
         internal bool TimedHold=>Kind=="keys"&&PulseMs>KeyTiming.TapMax;
         internal bool LongPress=>HoldWhilePressed||TimedHold;

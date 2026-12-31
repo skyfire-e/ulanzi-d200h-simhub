@@ -15,15 +15,17 @@ internal static class ShortcutTests
 
     static Layout Legacy(Layout source){
         var old=source.Copy();
-        old.Format=1;old.RacingKeysMigrated=false;
-        Exit(old).HoldWhilePressed=false;Sorry(old).PressMs=0;
+        old.Format=1;old.RacingKeysMigrated=false;old.FastTapsMigrated=false;
+        Exit(old).HoldWhilePressed=false;
+        foreach(var op in old.Pages.SelectMany(p=>p.Keys).SelectMany(k=>k.Steps))
+            if(op.Kind=="keys")op.PressMs=0;
         return old;
     }
 
     internal static void Upgrade(Layout source,byte[] old){
         var migrated=Layout.Read(old);
         Check(migrated.Format==3&&migrated.Bytes().SequenceEqual(source.Bytes()),
-            "the 1.2.5 layout gains exactly two timing changes");
+            "an old layout gains only the requested timing settings");
         string folder=Path.Combine(Path.GetTempPath(),"D200H-upgrade-"+Guid.NewGuid().ToString("N"));
         var paths=new ProfilePaths(folder,null);
         Directory.CreateDirectory(Path.GetDirectoryName(paths.Current));
@@ -37,17 +39,47 @@ internal static class ShortcutTests
             paths.Plan(view,current,null,target,revision).Apply(()=>installed=true);
             Check(installed&&Files.Read(paths.Current).SequenceEqual(old)&&Files.Read(paths.Previous).SequenceEqual(previous),
                 "update leaves existing and previous files byte-for-byte intact");
-            Check(Exit(Layout.Open(paths.Current)).HoldWhilePressed&&Sorry(Layout.Open(paths.Current)).PulseMs==20,
-                "plugin applies the two changes even on a no-op profile update");
+            Check(Layout.Open(paths.Current).Bytes().SequenceEqual(source.Bytes()),
+                "plugin uses all updated timings without rewriting the profile");
         }finally{Directory.Delete(folder,true);}
-        Console.WriteLine("Upgrade: current and backup unchanged. Two new button timings active.");
+        Console.WriteLine("Upgrade: current and backup unchanged. 31 fast taps and one physical exit active.");
+    }
+    static void Migration(Layout source){
+        var prior=Legacy(source);
+        prior.RacingKeysMigrated=true;Exit(prior).HoldWhilePressed=true;
+        var taps=prior.Pages[1].Keys;
+        taps[0].Steps[0].PressMs=70;
+        taps[1].Steps[0].PressMs=1500;
+        taps[2].Steps[0].HoldWhilePressed=true;
+        taps[3].Steps.Add(new Op{Kind="wait",Value="100"});
+        taps[4].Steps[0].PressMs=19;
+        taps[5].Label="My shortcut";taps[5].Steps[0].Value="Ctrl+D";
+        Gearbox.Switch(prior.Pages[2],true);
+        var upgraded=prior.Copy();
+        taps=upgraded.Pages[1].Keys;
+        Check(Exit(upgraded).HoldWhilePressed&&taps[0].Steps[0].PulseMs==20&&
+            taps[5].Steps[0].PulseMs==20&&taps[5].Steps[0].Value=="Ctrl+D"&&taps[5].Label=="My shortcut",
+            "migrate ordinary taps and preserve their shortcuts and labels");
+        Check(taps[1].Steps[0].PulseMs==1500&&taps[2].Steps[0].HoldWhilePressed&&
+            taps[3].Steps[0].PulseMs==70&&taps[4].Steps[0].PulseMs==19,
+            "leave holds, macros and invalid durations alone");
+        Check(Gearbox.IsDirect(upgraded.Pages[2])==true,"leave direct gearbox actions active");
+        Gearbox.Switch(upgraded.Pages[2],false);
+        Check(upgraded.Pages[2].Keys.Take(10).All(k=>k.Steps.Single().PulseMs==20),"restore fast gearbox shortcuts");
+        taps[0].Steps[0].PressMs=40;
+        Check(upgraded.Copy().Pages[1].Keys[0].Steps[0].PulseMs==40,"keep a later user override");
+        var other=Legacy(source);
+        foreach(var page in other.Pages)page.Profile="Other";
+        Check(other.Copy().Pages.SelectMany(p=>p.Keys).SelectMany(k=>k.Steps)
+            .Where(s=>s.Kind=="keys").All(s=>s.PulseMs==70),"do not convert other profiles");
     }
     static void Settings(Layout source){
         var original=Exit(source);var chat=Sorry(source);
         Check(original.Value=="Alt+Ctrl+U"&&original.HoldWhilePressed&&original.PulseMs==0&&
             chat.Value=="Ctrl+Alt+M"&&chat.PulseMs==20&&!chat.LongPress,"physical exit and fast Sorry");
         Check(source.Pages.SelectMany(p=>p.Keys).SelectMany(k=>k.Steps)
-            .Count(s=>s.Kind=="keys"&&s.PulseMs==70)==30,"other shortcuts remain at 70 ms");
+            .Count(s=>s.Kind=="keys"&&s.PulseMs==20)==31,"all ordinary shortcuts use 20 ms");
+        Migration(source);
         Check(ReviewText.Describe(source).Contains("Hold while pressed")&&ReviewText.Describe(source).Contains("20 ms"),
             "installation review includes both special actions");
         var prior=Legacy(source);Upgrade(source,prior.Bytes());
@@ -57,7 +89,7 @@ internal static class ShortcutTests
         var changed=Layout.Read(prior.Bytes());
         Check(Exit(changed).HoldWhilePressed&&Sorry(changed).PulseMs==20&&changed.Pages[2].Name=="My page"&&
             changed.Pages[2].Keys[0].Steps[0].Value==@"D:\Custom\Game.exe","identify by page ID and preserve other edits");
-        Exit(changed).HoldWhilePressed=false;Sorry(changed).PressMs=0;
+        Exit(changed).HoldWhilePressed=false;Sorry(changed).PressMs=70;
         Check(Exit(changed.Copy()).PulseMs==70&&Sorry(changed.Copy()).PulseMs==70,"save an intentional return to tap");
         foreach(Action<KeyDef> edit in new Action<KeyDef>[]{
             b=>b.Label="My key",b=>b.Icon=null,b=>b.Confirm=true,b=>b.Steps[0].PressMs=70,
@@ -66,7 +98,8 @@ internal static class ShortcutTests
             prior=Legacy(source);
             edit(prior.Pages[0].Keys[4]);edit(prior.Pages[0].Keys[12]);
             var saved=prior.Copy();
-            Check(!Exit(saved).HoldWhilePressed&&Sorry(saved).PulseMs==70,"preserve a custom assignment");
+            Check(!Exit(saved).HoldWhilePressed&&Sorry(saved).PulseMs==(prior.Pages[0].Keys[12].Steps.Count==1?20:70),
+                "leave a customized exit and multi-step actions alone");
         }
         var custom=Legacy(source);Exit(custom).PressMs=120;
         custom=custom.Copy();
@@ -94,6 +127,13 @@ internal static class ShortcutTests
         Check(!Gearbox.IsDirect(gearbox).HasValue,"AB9 switch cannot reinterpret a held shortcut");
     }
     static void FastTaps(Layout source){
+        var all=new KeyboardTests.Probe();
+        var test=new Simulator{foregroundId=10,keyboard=all};
+        foreach(var key in source.Pages.SelectMany(p=>p.Keys))
+            if(key.Steps.Count==1&&key.Steps[0].Kind=="keys"&&!key.Steps[0].LongPress)
+                Commands.Run(source,key,test,null,CancellationToken.None);
+        Check(all.writes.Count==62&&all.waits.SequenceEqual(Enumerable.Range(0,61).Select(i=>i%2==0?20:10)),
+            "31 key-down/up pairs at 20 ms with a 10 ms gap between them");
         var keys=new KeyboardTests.Probe();
         var panel=new Simulator{foregroundId=10,keyboard=keys};
         using(var engine=new Engine(panel,source)){
@@ -108,7 +148,7 @@ internal static class ShortcutTests
             keys.tick+=100;
             panel.Tap(11);panel.Tap(11);
             Until(()=>engine.Snapshot().Pulses==5,"two default taps");
-            Check(keys.waits.Skip(5).SequenceEqual(new[]{70,25,70}),"default tap timing unchanged");
+            Check(keys.waits.Skip(5).SequenceEqual(new[]{20,10,20}),"Thank you uses the same fast timing");
         }
     }
 
@@ -294,6 +334,6 @@ internal static class ShortcutTests
         MacroCollision(source);
         foreach(var reason in new[]{"focus","timed focus","page","timed page","test","layout","disconnect",
             "late down","invalid","stall","timed stall","dispose"})Interrupted(source,reason);
-        Console.WriteLine("Shortcuts: three 20 ms taps, physical and timed holds, early release, modifiers, macro conflicts and 12 interruption paths OK.");
+        Console.WriteLine("Shortcuts: 31 fast shortcuts, three 20 ms chat taps, physical and timed holds, early release, modifiers, macro conflicts and 12 interruption paths OK.");
     }
 }

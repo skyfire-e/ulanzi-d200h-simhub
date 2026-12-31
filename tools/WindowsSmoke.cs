@@ -191,8 +191,11 @@ internal static class WindowsSmoke
             "exit has a physical hold without timer");
         Call(editor,"SetTiming",exit,false,1500);
         Check(!exit.HoldWhilePressed&&exit.TimedHold&&Says("full duration")&&Says("Key press duration"),"timed hold in editor");
+        var choices=(IEnumerable<KeyValuePair<string,Action>>)Call(editor,"PressModes",exit);
+        choices.Single(x=>x.Key=="Tap").Value();
+        Check(!exit.LongPress&&exit.PulseMs==20&&Says("Fast tap"),"switch back to the default 20 ms tap");
         Call(editor,"SetTiming",exit,false,70);
-        Check(!exit.LongPress&&exit.PulseMs==70&&Says("Key press duration"),"switch back to tap");
+        Check(!exit.LongPress&&exit.PulseMs==70&&Says("Key press duration"),"allow a 70 ms override");
         Call(editor,"SetTiming",exit,true,0);
         Check(exit.HoldWhilePressed&&exit.PressMs==0&&!Says("Key press duration"),"restore physical hold");
         Call(editor,"PickKey",12);
@@ -285,6 +288,7 @@ internal static class WindowsSmoke
             Call(editor,"Swap",5,12);Call(editor,"Swap",12,5);
             Call(editor,"Mini","stats");Call(editor,"Mini","clock");
             Call(editor,"AddOp","keys",false);
+            Check(draft.Pages[2].Keys[5].Steps.Last().PressMs==20,"new keyboard action defaults to 20 ms");
             Call(editor,"MoveStep",-1);
             Draw(editor,720,990,"narrow");
             Check(snapshot.Pages[2].Keys[5].Steps.Count==1,"draft isolation");

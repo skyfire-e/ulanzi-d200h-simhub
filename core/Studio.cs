@@ -322,6 +322,7 @@ namespace Vovania.Deck
                 layout.MigrateNames();
                 layout.Normalize();
                 layout.UpgradeRacingKeys();
+                layout.UpgradeFastTaps();
                 return layout;
             }
         }
